@@ -1,0 +1,39 @@
+{
+ "paid": 300,
+ "ports": {},
+ "stats": {
+  "stocks": {
+   "cagr": 0.0694,
+   "vol": 0.126,
+   "fall": -0.5176,
+   "months_under": 152
+  },
+  "60/40": {
+   "cagr": 0.054,
+   "vol": 0.0833,
+   "fall": -0.3619,
+   "months_under": 143
+  },
+  "seasons": {
+   "cagr": 0.0475,
+   "vol": 0.065,
+   "fall": -0.2297,
+   "months_under": 78
+  }
+ },
+ "better": 0.8298,
+ "median": 2.5491,
+ "worst": 0.9198,
+ "median_wait": 2.4758,
+ "worst_start": "1895-12-01",
+ "below": 0.0083,
+ "y2022": {
+  "stocks": -0.2014,
+  "60/40": -0.2006,
+  "seasons": -0.1796
+ },
+ "span": [
+  "1871-01-01",
+  "2026-09-01"
+ ]
+}

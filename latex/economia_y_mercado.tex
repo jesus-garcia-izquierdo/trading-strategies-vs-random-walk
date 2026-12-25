@@ -1,0 +1,850 @@
+\input{style}
+\newcommand{\doctitulo}{Jesús García Izquierdo - https://github.com/jesus-garcia-izquierdo/trading-strategies-vs-random-walk}
+\input{sizes_economia_y_mercado}
+\begin{document}
+{\inter\bfseries\fontsize{14}{17}\selectfont\color{azul}\doctitulo\par}\vspace{2pt}
+{\inter\bfseries\fontsize{20}{23}\selectfont De la economía al mercado financiero\par}\vspace{4pt}
+\begin{center}
+\begin{tikzpicture}[font=\fontsize{8.8}{10.6}\selectfont,
+ b/.style={draw=#1,line width=.7pt,rounded corners=1.2mm,fill=#1!7,align=left,inner sep=2.2mm,text width=66mm},
+ t/.style={font=\inter\bfseries\small,text=#1},f/.style={-{Stealth[length=2.4mm]},line width=1pt,draw=#1}]
+\node[b=azul](mi){{\inter\bfseries\color{azul}Microeconomía}\\Quién compra y quién vende, por qué, y cómo sus órdenes acaban en un único precio.\\[2pt]
+Preferencias, riesgo, competencia, juegos, información.};
+\node[b=naranja,right=14mm of mi](fi){{\inter\bfseries\color{naranja}Economía financiera}\\Cuánto vale hoy un dinero que llegará en otra fecha.\\[2pt]
+Leyes de capitalización, rentas, préstamos, tantos efectivos.};
+\node[b=verde,right=14mm of fi](ma){{\inter\bfseries\color{verde}Macroeconomía}\\En qué entorno se toman esas decisiones.\\[2pt]
+Producción, inflación, empleo, dinero, tipos de interés, comercio exterior.};
+\node[draw=tinta,line width=1pt,rounded corners=1.5mm,inner sep=3mm,below=15mm of fi,align=center](p){{\inter\bfseries Valor de un activo}\\[3pt]
+$\displaystyle V_0=\sum_{t=1}^{n}\frac{\E[\mathrm{FC}_t]}{(1+r_f+\rho)^{t}}$};
+\draw[f=azul](mi.south)|-node[pos=.25,left,align=right,text=azul]{prima de riesgo $\rho$\\formación del precio}(p.west);
+\draw[f=naranja](fi)--node[right,text=naranja]{suma y descuento de los flujos}(p);
+\draw[f=verde](ma.south)|-node[pos=.25,right,align=left,text=verde]{tipo sin riesgo $r_f$\\flujos esperados $\E[\mathrm{FC}_t]$}(p.east);
+\node[b=morado,below=9mm of p,text width=112mm,align=center](e){{\inter\bfseries\color{morado}Estrategias}\\Toda estrategia compra o vende porque cree que el precio $P_0$ se separa de $V_0$, o que tardará en llegar a él. Necesita que esa diferencia exista y que sea mayor que los costes.};
+\draw[f=morado](p)--node[right,text=morado]{el mercado fija $P_0$}(e);
+\end{tikzpicture}
+\end{center}
+\vspace{2pt}
+\begin{multicols}{3}
+\indice
+\end{multicols}
+\vspace{2pt}
+{\fontsize{9.3}{11.2}\selectfont Un activo financiero es un derecho a cobrar dinero en el futuro. De ahí sale la fórmula del centro, en la que $\mathrm{FC}_t$ es el dinero que se cobra en la fecha $t$, $r_f$ lo que paga un préstamo sin riesgo y $\rho$ lo que se exige de más por asumir incertidumbre. Cada asignatura explica una parte de esa fórmula. En los esquemas que abren cada tema, la mitad blanca de cada tarjeta contiene el concepto económico y la mitad coloreada lo que significa en el mercado financiero.\par}
+
+%=====================================================================
+\parte{1}{Microeconomía}{azul}
+\tema{Precio de equilibrio}
+\definicion{El \textbf{precio de equilibrio} es aquel en el que la cantidad que se quiere comprar coincide con la que se quiere vender. Es el primer objeto que hay que entender, porque todo lo demás consiste en explicar por qué ese precio cambia.}
+\begin{tira}{5}
+\cartaf{Demanda}{Cantidad máxima que se está dispuesto a comprar a cada precio. Decrece con $P$.}{Órdenes de compra pendientes, ordenadas de mayor a menor precio.}
+\cartaf{Oferta}{Cantidad que se está dispuesto a vender a cada precio. Crece con $P$.}{Órdenes de venta pendientes, ordenadas de menor a mayor precio.}
+\cartaf{Equilibrio}{Precio en el que $Q_D(P)=Q_O(P)$.}{Precio de la última transacción. Se recalcula con cada orden.}
+\cartaf{Excedente}{Diferencia entre lo que se pagaría y lo que se paga.}{Lo que gana cada parte al cerrar la operación según su propia valoración.}
+\carta{Desplazamientos}{Una noticia mueve la curva entera y cambia el equilibrio.}{Subidas y bajadas del precio cuando cambian las expectativas o la liquidez.}
+\end{tira}
+\begin{tres}
+\elementos{Libro de órdenes}
+En el modelo de Marshall, compradores y vendedores comunican cuánto intercambiarían a cada precio y el mercado encuentra el precio que iguala ambas cantidades. En una bolsa ese proceso es literal. Quien quiere comprar sin prisa deja una \textbf{orden limitada}, que dice «compro 5 títulos a 99,80 o menos». Todas esas órdenes, acumuladas de mejor a peor precio, forman la curva de demanda. Las órdenes limitadas de venta forman la de oferta.
+
+\figura{libro}{Libro de órdenes. En cada escalón se acumulan los títulos disponibles hasta ese precio. La mejor compra está en 99,90 y la mejor venta en 100,10. Entre ambas no hay nadie dispuesto a negociar.}
+
+La mejor compra se llama \textit{bid} y la mejor venta \textit{ask}. Su diferencia es la \textbf{horquilla}. En el libro en reposo las dos curvas no se cortan, porque las órdenes que se podían cruzar ya se han cruzado. El precio solo se mueve cuando llega alguien con prisa y lanza una \textbf{orden a mercado}, que acepta el mejor precio disponible.
+
+\propiedades{Movimiento del precio}
+Con los datos de la figura, una compra a mercado de 10 títulos consume 2 a 100,10, 4 a 100,20 y 4 más a 100,30. El precio medio pagado es
+\[\bar P=\frac{2\cdot100,10+4\cdot100,20+4\cdot100,30}{10}=100,22\]
+y la mejor venta pasa a ser 100,30. Subir el precio no exige que haya más compradores que vendedores, porque en cada operación hay siempre un comprador y un vendedor. Lo que hace falta es que quienes compran con prisa consuman las ventas más deprisa de lo que se reponen.
+
+\begin{idea}El desequilibrio que mueve el precio es el de las órdenes a mercado frente a las órdenes que esperan. El volumen negociado, por sí solo, no tiene signo.\end{idea}
+
+\ap{Liquidez}
+Un mercado es líquido si admite órdenes grandes sin que el precio cambie mucho. En el lenguaje de las curvas, liquidez es elasticidad de la oferta y de la demanda cerca del equilibrio. Si el precio cambia $\lambda$ euros por cada título comprado, una orden de tamaño $q$ lo mueve
+\[\Delta P\simeq\lambda\,q .\]
+Con $\lambda$ pequeño el libro es profundo. Esta constante aparecerá en cuanto se estudie a un operador grande.
+
+\ap{Excedente}
+Si un inversor valora un título en 103~€ y lo compra a 100~€, obtiene un excedente de 3~€. Si quien se lo vende lo valora en 98~€, obtiene 2~€. Ambos ganan porque tienen necesidades o expectativas distintas, y por eso existe intercambio. A corto plazo la situación es otra. Si dos personas compran y venden solo por la diferencia de precio de esa tarde, lo que gana una lo pierde la otra, y entre las dos pagan además las comisiones.
+
+\begin{cuidado}«Hay más compradores que vendedores» no puede ser la causa de una subida. La frase correcta es que los compradores tenían más urgencia.\end{cuidado}
+
+\conexiones El equilibrio se ha descrito con muchos participantes pequeños. Falta ver qué cambia cuando uno de ellos es tan grande que sus órdenes mueven el precio, y eso depende de la estructura de mercado \ver{1.2}.
+\preguntas \preg{¿Qué precio aparece en las noticias?}{El de la última transacción. No garantiza que se pueda comprar o vender a ese precio, porque eso depende de las órdenes que esperan.}
+\end{tres}
+
+\newpage
+\tema{Estructura de mercado}
+\definicion{La \textbf{estructura de mercado} describe cuántos participantes hay y cuánto influye cada uno en el precio. Va desde la competencia perfecta, en la que nadie influye, hasta el monopolio, en el que uno solo lo decide.}
+\begin{tira}{4}
+\cartaf{Competencia perfecta}{Muchos agentes, producto homogéneo y libre entrada. Cada uno acepta el precio. Se produce hasta $P=\mathrm{CMg}$ y el beneficio extraordinario tiende a cero.}{El inversor pequeño acepta el precio. Una ganancia fácil y conocida atrae a más gente hasta que desaparece.}
+\cartaf{Monopolio}{Un único oferente que mueve el precio con su cantidad. Elige $Q$ donde $\mathrm{IMg}=\mathrm{CMg}$.}{Un fondo que debe vender una posición enorme. Al vender hunde su propio precio.}
+\cartaf{Oligopolio}{Pocos agentes que dependen de lo que haga el resto.}{Bancos y grandes fondos que se observan entre sí. Se estudia con teoría de juegos.}
+\carta{Competencia monopolística}{Producto diferenciado. Beneficio a corto plazo y entrada de rivales a largo plazo.}{Una estrategia nueva gana hasta que la copian. Su ventaja decae.}
+\end{tira}
+\begin{tres}
+\elementos{Competencia perfecta y beneficio nulo}
+En competencia perfecta, si producir deja un beneficio extraordinario, entran empresas, sube la oferta y baja el precio hasta que ese beneficio se anula. Se trasladan ahora las mismas palabras al mercado financiero. Si todo el mundo sabe que un valor sube los lunes, se comprará el viernes. La compra del viernes sube el precio del viernes y la subida del lunes desaparece. La libre entrada elimina las ganancias que no son compensación por un riesgo o por un coste.
+
+Este razonamiento no dice que nadie gane dinero. Dice que una ganancia que persiste debe venir de algo que los demás no pueden copiar gratis, como información costosa de obtener, velocidad, capacidad de soportar pérdidas o paciencia.
+
+\ap{Monopolio y operador grande}
+Un fondo quiere vender $Q$ títulos. Cada título vendido baja el precio $\lambda$ euros, así que el precio que obtiene es $P(Q)=P_0-\lambda Q$. Si para él cada título vale $V$, su ganancia es
+\[\pi(Q)=\big(P_0-\lambda Q-V\big)Q .\]
+Derivando e igualando a cero,
+\[P_0-2\lambda Q=V\quad\Rightarrow\quad Q^*=\frac{P_0-V}{2\lambda}.\]
+Es la regla del monopolista. El lado izquierdo es el ingreso marginal y cae el doble de rápido que el precio, porque vender un título más rebaja también lo que se cobra por todos los demás.
+
+\figura{impacto}{Venta de un operador grande con $P_0=100$, $V=60$ y $\lambda=4$. Vende $Q^*=5$ y obtiene un precio de 80, aunque todavía quedaría margen hasta 60.}
+
+\propiedades{Reparto de una orden en tramos}
+Si después de cada venta el libro se rellena y el precio se recupera, repartir la orden en $n$ partes iguales reduce la pérdida. Cada parte se vende a $P_0-\lambda Q/n$ y el ingreso total es
+\[I_n=n\cdot\frac{Q}{n}\Big(P_0-\lambda\frac{Q}{n}\Big)=QP_0-\frac{\lambda Q^2}{n}.\]
+El coste de impacto $\lambda Q^2/n$ se divide por $n$. Con los datos anteriores pasa de 100~€ en una sola venta a 20~€ en cinco. A cambio, vender despacio expone a que el precio cambie mientras tanto.
+
+De aquí nace la idea de \textbf{acumulación} y \textbf{distribución}. Un operador grande que quiere comprar necesita tiempo y necesita vendedores, de modo que el precio pasa una temporada moviéndose de lado mientras él llena su cartera. Lo mismo ocurre al revés cuando vende.
+
+\begin{cuidado}Si el impacto fuese permanente y el libro no se recuperase, trocear la orden no ahorraría ese coste. La ventaja de los tramos depende de que vuelvan a aparecer órdenes.\end{cuidado}
+
+\ap{Pérdida de eficiencia}
+Un monopolista vende menos cantidad que la que se intercambiaría en competencia, y se pierden operaciones que habrían beneficiado a ambas partes. En los mercados la pérdida equivalente es la de las operaciones que no se hacen porque la horquilla y el impacto cuestan más que la ganancia esperada.
+
+\conexiones El impacto $\lambda$ es el mismo que medía la liquidez del precio de equilibrio \ver{1.1}. Hasta aquí se sabe cómo se forma el precio, pero no por qué alguien desea comprar. Esa decisión individual es la elección de cartera \ver{1.3}.
+\preguntas \preg{¿Un inversor particular mueve el precio?}{En un valor muy negociado, prácticamente nada. En uno con pocas órdenes sí puede hacerlo, y entonces le conviene repartir la compra.}
+\end{tres}
+
+\newpage
+\tema{Elección de cartera}
+\definicion{La \textbf{elección de cartera} es la decisión de cómo repartir el dinero entre activos. Es el problema del consumidor con otros dos bienes. En lugar de cantidades de dos productos, se comparan rentabilidad y riesgo.}
+\begin{tira}{5}
+\cartaf{Utilidad}{Ordena las cestas $(x_1,\,x_2)$ de peor a mejor.}{Ordena las carteras según su rentabilidad esperada $\mu$ y su riesgo $\sigma$.}
+\cartaf{Curva de indiferencia}{Cestas que dan la misma utilidad. Su pendiente es la RMS.}{Pares $(\sigma,\,\mu)$ igual de atractivos. Más riesgo exige más rentabilidad.}
+\cartaf{Restricción}{$p_1x_1+p_2x_2=R$, lo que se puede pagar.}{Recta que mezcla un activo sin riesgo con acciones.}
+\cartaf{Elección óptima}{Tangencia, $\mathrm{RMS}=p_1/p_2$.}{Tangencia, aversión al riesgo igual a la compensación que ofrece el mercado.}
+\carta{Demanda}{Si baja el precio, sube la cantidad.}{Si baja el precio y no cambian los flujos, sube la rentabilidad esperada y se compra más.}
+\end{tira}
+\begin{tres}
+\elementos{Rentabilidad, riesgo y utilidad}
+El consumidor reparte su renta entre dos bienes. El inversor también reparte, pero lo que compara no son manzanas y naranjas, sino la rentabilidad que espera, que le gusta, y el riesgo, que le disgusta. Hacen falta dos definiciones. La \textbf{rentabilidad} de un activo entre dos fechas es $R=(P_1-P_0+D)/P_0$, con $D$ lo cobrado entre medias. Antes de invertir $R$ es una variable aleatoria, y se resume con su media $\mu=\E[R]$ y su desviación típica $\sigma$, a la que se llama \textbf{volatilidad}.
+
+Una función de utilidad sencilla que premia $\mu$ y castiga $\sigma$ es
+\[U=\mu-\tfrac{A}{2}\sigma^2 .\]
+El número $A$ mide la aversión al riesgo. Quien tiene $A=0$ solo mira la rentabilidad.
+
+\ap{Restricción presupuestaria}
+Se invierte una fracción $w$ en acciones, con media $\mu$ y volatilidad $\sigma$, y el resto en un activo sin riesgo que paga $r_f$. La cartera tiene
+\[\mu_c=r_f+w(\mu-r_f),\qquad \sigma_c=w\sigma .\]
+Despejando $w$ de la segunda y sustituyendo en la primera,
+\[\mu_c=r_f+\frac{\mu-r_f}{\sigma}\,\sigma_c .\]
+Es una recta. Hace el mismo papel que la restricción presupuestaria, y su pendiente es el \textbf{ratio de Sharpe}, la rentabilidad extra que paga el mercado por cada punto de volatilidad.
+
+\figura{cartera}{Elección con $r_f=3\,\%$, $\mu=7\,\%$, $\sigma=18\,\%$ y $A=3$. La curva verde es la más alta que toca la recta.}
+
+\propiedades{Cartera óptima}
+Se maximiza $U$ respecto de $w$,
+\[\frac{d}{dw}\Big[r_f+w(\mu-r_f)-\tfrac A2w^2\sigma^2\Big]=0,\]
+\[w^*=\frac{\mu-r_f}{A\sigma^2}.\]
+Con los datos de la figura, $w^*=0,04/(3\cdot0,0324)\simeq0,41$. Se coloca un 41~\% en acciones.
+
+La fórmula se lee sin esfuerzo. Se invierte más si el activo paga más prima, menos si el inversor es más averso, y la volatilidad pesa al cuadrado, de modo que si se duplica hay que dividir la posición entre cuatro.
+
+\begin{idea}Decidir cuánto se invierte es un problema distinto de decidir en qué se invierte. La gestión monetaria de cualquier estrategia es la versión práctica de $w^*$.\end{idea}
+
+\ap{Efecto sustitución y efecto renta}
+Cuando sube el tipo sin riesgo $r_f$, las acciones pierden atractivo relativo, $w^*$ baja y parte del dinero se mueve a renta fija. Es un efecto sustitución. También hay un efecto renta, porque quien vive de intereses pasa a ser más rico y puede permitirse más de todo. En los mercados suele dominar el primero.
+
+\begin{cuidado}Los valores de $\mu$ y $\sigma$ no se conocen, se estiman con datos pasados. El error en $\mu$ es grande. Con $\sigma=18\,\%$ y 25 años de datos, el error típico de la media es $18/\sqrt{25}=3,6$ puntos, casi igual que la prima que se quiere medir.\end{cuidado}
+
+\conexiones La función $U=\mu-\frac A2\sigma^2$ se ha supuesto por comodidad. Para justificar que el riesgo se reste, y que lo haga con el cuadrado, hay que estudiar cómo se decide con incertidumbre. De ahí sale la prima de riesgo \ver{1.4}.
+\preguntas \preg{¿Hay que cambiar $w^*$ cada día?}{No. Cambia cuando lo hacen la prima, la volatilidad o la aversión al riesgo, y cada ajuste tiene un coste.}
+\end{tres}
+
+\newpage
+\tema{Prima de riesgo}
+\definicion{La \textbf{prima de riesgo} es lo que se exige ganar de más, en promedio, por aceptar un resultado incierto en lugar de uno seguro. Se obtiene como la diferencia entre el valor esperado y la cantidad segura que se considera igual de buena.}
+\begin{tira}{5}
+\cartaf{Lotería}{Lista de resultados $x_i$ con probabilidades $p_i$.}{Una operación, con ganancia $B$ de probabilidad $p$ y pérdida $S$ de probabilidad $1-p$.}
+\cartaf{Valor esperado}{$\E[x]=\sum p_ix_i$}{Esperanza matemática de la estrategia, $pB-(1-p)S$.}
+\cartaf{Utilidad esperada}{$\E[u(x)]=\sum p_iu(x_i)$}{Valora cuánto duele perder además de cuánto se pierde.}
+\cartaf{Equivalente cierto}{Cantidad segura que da la misma utilidad que la lotería.}{Precio al que se aceptaría cambiar la inversión por dinero seguro.}
+\carta{Prima de riesgo}{Valor esperado menos equivalente cierto.}{Rentabilidad extra que debe ofrecer un activo arriesgado para que alguien lo compre.}
+\end{tira}
+\begin{tres}
+\elementos{Utilidad esperada}
+Un juego que paga $2^n$ euros si la primera cara sale en la tirada $n$ tiene valor esperado infinito, porque cada término de la suma vale $2^n\cdot2^{-n}=1$. Nadie pagaría una fortuna por jugar. Bernoulli resolvió la paradoja observando que mil euros más importan mucho a quien tiene mil y muy poco a quien tiene un millón. Lo que se promedia no es el dinero, sino su utilidad, y la utilidad crece cada vez más despacio.
+
+\ap{Equivalente cierto}
+Una inversión deja la riqueza final en 14\,400~€ o en 6\,400~€ con la misma probabilidad. Se toma $u(w)=\sqrt w$. El valor esperado es 10\,400~€, pero la utilidad esperada es
+\[\tfrac12\sqrt{14\,400}+\tfrac12\sqrt{6\,400}=\tfrac12\cdot120+\tfrac12\cdot80=100,\]
+la misma que da tener con seguridad $100^2=10\,000$~€. Ese es el equivalente cierto. La diferencia de 400~€ es la prima de riesgo.
+
+\figura{utilidad}{Utilidad cóncava. El segmento gris une los dos resultados posibles. A igual utilidad, la cantidad segura está 400~€ a la izquierda del valor esperado.}
+
+\propiedades{Prima de mercado}
+Si la mayoría de inversores es aversa al riesgo, nadie comprará la inversión anterior por 10\,400~€. Se venderá por unos 10\,000~€, y quien la compre a ese precio obtendrá de media un $4\,\%$. El activo arriesgado renta más \textit{porque} su precio es más bajo. La prima no es un regalo ni una anomalía, sino el pago por soportar que la mitad de las veces se acabe con 6\,400~€.
+
+Para riesgos pequeños se puede calcular en general. Desarrollando $u$ alrededor de la media $\mu_w$,
+\[\E[u(w)]\simeq u(\mu_w)+\tfrac12u''(\mu_w)\sigma_w^2,\]
+\[u(\mu_w-\rho)\simeq u(\mu_w)-\rho\,u'(\mu_w).\]
+Se igualan las dos expresiones y se despeja,
+\[\rho\simeq\frac12\left(-\frac{u''(\mu_w)}{u'(\mu_w)}\right)\sigma_w^2=\frac{A}{2}\sigma_w^2 .\]
+La prima crece con la varianza y con la curvatura de la utilidad. Es el mismo término que se restaba en $U=\mu-\frac A2\sigma^2$, que ahora queda justificado.
+
+\ap{Seguros y coberturas}
+Quien contrata un seguro paga una prima mayor que la pérdida esperada, y hace bien si es averso al riesgo. En los mercados, un agricultor que vende su cosecha a futuro o una empresa que fija hoy el tipo de cambio están comprando un seguro. Quien se lo vende es el especulador, que acepta la incertidumbre a cambio de una prima. Esa es la función económica de la especulación.
+
+\begin{idea}Hay dos formas de ganar más que el tipo sin riesgo. Una es cobrar una prima por asumir riesgo, que cualquiera puede hacer. La otra es saber algo que el precio no recoge, que es difícil. Conviene saber cuál de las dos usa cada estrategia.\end{idea}
+
+\begin{cuidado}Las personas no siempre se comportan así. Se suele vender pronto lo que gana y mantener lo que pierde, justo lo contrario de limitar pérdidas. Por eso las reglas de salida se fijan antes de entrar.\end{cuidado}
+
+\conexiones Justifica la utilidad usada en la elección de cartera \ver{1.3} y será el término $\rho$ en el valor de cualquier activo \ver{4.1}. Aquí el riesgo lo pone el azar. En un juego \ver{1.5} lo ponen las decisiones de los demás.
+\preguntas \preg{¿Un activo con más riesgo renta siempre más?}{Renta más en promedio, si se compra a un precio que incluye la prima. En un periodo concreto puede rentar menos, y en eso consiste el riesgo.}
+\end{tres}
+
+\newpage
+\tema{Juego}
+\definicion{Un \textbf{juego} es una situación en la que el resultado de cada participante depende también de lo que decidan los demás. Se describe con los jugadores, las acciones de cada uno, lo que saben al decidir y el pago que reciben.}
+\begin{tira}{5}
+\cartaf{Juego estático}{Todos eligen a la vez sin ver lo que hace el resto.}{Decidir si se vende en un día de caídas sin saber qué harán los demás.}
+\cartaf{Equilibrio de Nash}{Nadie mejora cambiando solo su decisión.}{Un estado del mercado que se sostiene a sí mismo, sea calma o pánico.}
+\cartaf{Juego dinámico}{Se mueve por turnos y se resuelve desde el final hacia atrás.}{El operador grande actúa después de ver dónde se acumulan las órdenes.}
+\cartaf{Información imperfecta}{No se conoce la jugada previa.}{No se sabe quién hay detrás de cada orden.}
+\carta{Juego repetido}{Cooperar compensa si el futuro pesa lo suficiente.}{Reputación de emisores, intermediarios y bancos centrales.}
+\end{tira}
+\begin{tres}
+\elementos{Juego estático, el pánico financiero}
+Dos inversores tienen el mismo activo. Si ambos mantienen, cada uno gana 5. Si uno vende y el otro no, quien vende se queda con 2 y quien mantiene pierde 8, porque la venta hunde el precio. Si venden los dos, cada uno pierde 3.
+
+\begin{center}\small\begin{tabular}{r|cc}\toprule & Mantener & Vender\\\midrule Mantener & $(5,\,5)$ & $(-8,\,2)$\\ Vender & $(2,\,-8)$ & $(-3,\,-3)$\\\bottomrule\end{tabular}\end{center}
+
+Si el otro mantiene, conviene mantener, porque $5>2$. Si el otro vende, conviene vender, porque $-3>-8$. Hay dos equilibrios de Nash en estrategias puras. En uno todos mantienen y en el otro todos venden. El segundo es peor para ambos y aun así es estable, ya que nadie quiere ser el único que no vende.
+
+Lo que decide entre ellos es la creencia sobre los demás. Si se piensa que el otro mantendrá con probabilidad $p$, los pagos esperados son
+\[\text{mantener: }5p-8(1-p),\quad \text{vender: }2p-3(1-p).\]
+Se iguala y sale $13p-8=5p-3$, es decir $p=5/8$.
+
+\figura{panico}{Pago esperado de cada decisión. Por debajo del 62,5~\% de confianza en los demás, lo racional es vender.}
+
+La empresa puede no haber cambiado en nada. Basta con que la confianza baje del $62,5\,\%$ para que el mercado salte de un equilibrio al otro. Por eso las caídas son bruscas y las recuperaciones lentas. También explica el comportamiento de rebaño. Imitar no es siempre irracional, porque a veces lo que hacen los demás cambia lo que a uno le conviene.
+
+\ap{Juego dinámico, la búsqueda de stops}
+Un \textbf{stop} es una orden que vende automáticamente si el precio cae hasta cierto nivel. Muchos operadores lo colocan en el mismo sitio, justo debajo de un mínimo visible. Se plantea el juego en dos turnos.
+\begin{enumerate}
+\item Los operadores pequeños colocan sus stops.
+\item El operador grande decide si empuja el precio hasta ellos. Empujar le cuesta $c$. Si salta la cadena de ventas puede comprar barato y gana $g$.
+\end{enumerate}
+Se resuelve por inducción hacia atrás. En el segundo turno el grande empuja si $g>c$, y $g$ crece con el número de stops acumulados. En el primer turno, quien lo anticipa no pone el stop en el nivel más evidente, o reduce el tamaño para poder alejarlo. Es la lógica que hay detrás de los falsos rompimientos.
+
+\begin{cuidado}Que el mecanismo sea posible no significa que cada pinchazo de un soporte sea una maniobra. Un precio que se mueve al azar también perfora niveles y vuelve. Para distinguirlos hay que contar cuántas veces ocurre y comparar con lo esperado por azar.\end{cuidado}
+
+\propiedades{Reputación en los juegos repetidos}
+En un juego que se repite, traicionar da hoy $D$ en lugar de $C$, pero después se recibe para siempre el castigo $P<C$. Con factor de descuento $\delta$, cooperar compensa si
+\[\frac{C}{1-\delta}\ \ge\ D+\frac{\delta P}{1-\delta}\ \Rightarrow\ \delta\ge\frac{D-C}{D-P}.\]
+Un Estado que quiere volver a emitir deuda tiene un $\delta$ alto y paga sus bonos. Un banco central cuida su palabra por la misma razón, y así puede mover los tipos de interés solo con anunciar lo que hará.
+
+\conexiones El operador grande de este juego es el mismo que vendía por tramos en la estructura de mercado \ver{1.2}. El factor $\delta$ mide cuánto pesa el futuro en una decisión. Ese peso tiene un precio de mercado, el tipo de interés, que se estudia en la elección intertemporal \ver{1.6}.
+\preguntas \preg{¿Se puede prever un pánico?}{Se puede saber que el equilibrio es frágil, porque hay mucha deuda o poca confianza. El momento depende de creencias que no se observan.}
+\end{tres}
+
+\newpage
+\tema{Elección intertemporal}
+\definicion{La \textbf{elección intertemporal} es la decisión de cuánto consumir hoy y cuánto dejar para más adelante. De ella salen dos resultados que se usarán en todo el documento, el tipo de interés y la ecuación que da el precio de un activo.}
+\begin{tira}{4}
+\cartaf{Restricción entre periodos}{$C_1+\dfrac{C_2}{1+r}=W_1+\dfrac{W_2}{1+r}$}{Los activos trasladan poder de compra del presente al futuro, y la deuda lo trae al presente.}
+\cartaf{Impaciencia}{Se prefiere consumir hoy. El factor $\beta<1$ mide cuánto se valora el futuro.}{Nadie presta sin cobrar. De ahí nace el tipo de interés.}
+\cartaf{Punto óptimo}{Pendiente de la curva de indiferencia igual a $1+r$.}{Se compra un activo hasta que su último euro invertido compensa el consumo perdido.}
+\carta{Tipo real}{$r=i-\pi$, descontada la inflación.}{Lo que crece de verdad el poder de compra. Si es negativo, ahorrar en liquidez empobrece.}
+\end{tira}
+\begin{tres}
+\elementos{Tipo de interés}
+Un euro hoy y un euro dentro de un año son bienes distintos. El de hoy se puede gastar, invertir o guardar. El de mañana solo se puede esperar. Lo que se intercambia en el mercado de capitales es disponibilidad inmediata de poder de compra, y su precio es el tipo de interés. Si mucha gente quiere gastar ya, esa disponibilidad escasea y el tipo sube. Si muchos quieren guardar, abunda y el tipo baja.
+
+\figura{intertemporal}{Con renta de 60 hoy y 20 mañana, y $r=5\,\%$, el óptimo reparte el consumo. Lo que no se consume hoy se dedica a comprar activos.}
+
+\ap{Ecuación de valoración}
+Aquí está el paso más importante de toda la microeconomía para los mercados. Una persona puede comprar hoy un activo que cuesta $P$ y mañana entrega una cantidad incierta $X$. Si compra una pequeña cantidad $\varepsilon$, hoy consume $P\varepsilon$ menos y mañana $X\varepsilon$ más. El cambio de utilidad es
+\[-P\,u'(C_1)\,\varepsilon+\beta\,\E\big[u'(C_2)\,X\big]\,\varepsilon .\]
+En el óptimo ese cambio debe ser nulo, porque si fuese positivo compraría más y si fuese negativo vendería. Por tanto
+\[P=\E[m\,X],\qquad m=\beta\,\frac{u'(C_2)}{u'(C_1)} .\]
+El factor $m$ convierte dinero de mañana en dinero de hoy. Es alto cuando mañana se consume poco, porque entonces cada euro vale mucho.
+
+\propiedades{Descuento por tiempo y por riesgo}
+Para un activo sin riesgo que entrega siempre $1+r_f$ y cuesta 1, la ecuación da $\E[m]=1/(1+r_f)$. Para uno cualquiera se usa que la media de un producto es el producto de medias más la covarianza,
+\[P=\underbrace{\frac{\E[X]}{1+r_f}}_{\text{tiempo}}+\underbrace{\mathrm{cov}(m,X)}_{\text{riesgo}} .\]
+El primer término descuenta el futuro. El segundo corrige por el riesgo y tiene una interpretación clara. Una acción paga bien cuando la economía va bien, que es cuando el dinero hace menos falta, así que su covarianza con $m$ es negativa y su precio baja. Un seguro paga cuando las cosas van mal, su covarianza es positiva y se acepta pagar por él más que su valor esperado.
+
+\begin{idea}Lo que encarece o abarata un activo no es cuánto se mueve, sino cuándo se mueve. Un activo muy volátil que sube en las crisis puede valer más que uno tranquilo que se hunde en ellas.\end{idea}
+
+\ap{Subida de tipos}
+Si sube $r$, la recta gira alrededor del punto de renta y se vuelve más inclinada. Consumir hoy cuesta más consumo futuro. Quien ahorra ve recompensada su espera y quien se endeuda ve encarecida su prisa. En los mercados, un $r$ mayor reduce el primer término de la ecuación para \textit{todos} los activos a la vez. Por eso las decisiones de un banco central mueven al mismo tiempo bonos, acciones y vivienda.
+
+\begin{ejemplo}Un pago seguro de 1\,050~€ dentro de un año vale $1\,050/1,05=1\,000$~€ si $r_f=5\,\%$. Si $r_f$ sube al $6\,\%$ vale 990,57~€. El pago no ha cambiado y su precio ha caído casi un $1\,\%$.\end{ejemplo}
+
+\conexiones Reúne la elección óptima \ver{1.3} y la prima de riesgo \ver{1.4} en una sola ecuación. Todo lo anterior supone que comprador y vendedor saben lo mismo. Cuando no es así aparecen los fallos de mercado \ver{1.7}.
+\preguntas \preg{¿Puede ser negativo el tipo de interés?}{El real sí, cuando la inflación supera al nominal. El nominal puede quedar algo por debajo de cero, y ha ocurrido, porque guardar efectivo también tiene un coste.}
+\end{tres}
+
+\newpage
+\tema{Fallo de mercado}
+\definicion{Un \textbf{fallo de mercado} es una situación en la que el intercambio libre no lleva a un resultado eficiente. En los mercados financieros la causa más importante es la información asimétrica, que se da cuando una parte sabe más que la otra.}
+\begin{tira}{5}
+\cartaf{Información asimétrica}{Una parte sabe más que la otra.}{El intermediario teme vender a quien conoce una noticia. Cobra una horquilla.}
+\cartaf{Selección adversa}{Los malos productos expulsan a los buenos.}{Se vende justo lo que quien vende sabe que está caro.}
+\cartaf{Señalización}{Acción costosa que revela calidad.}{Dividendos, recompra de acciones y auditorías.}
+\cartaf{Principal y agente}{Quien decide no es quien soporta el resultado.}{Directivos frente a accionistas y gestores frente a partícipes.}
+\carta{Externalidad}{Coste que recae en terceros.}{La quiebra de un banco grande contagia al resto. Justifica la regulación.}
+\end{tira}
+\begin{tres}
+\elementos{Selección adversa}
+Un coche bueno vale 10\,000~€ para el comprador y uno malo vale 0. Si la mitad son malos y no se distinguen, el comprador ofrece 5\,000~€. A quien tiene un coche bueno, que lo valora en 8\,000~€, no le interesa vender, así que solo se ofrecen los malos y el mercado desaparece. Con activos financieros pasa lo mismo. Cuando nadie sabe qué contienen ciertos títulos, dejan de negociarse a cualquier precio razonable, y eso es una crisis de liquidez.
+
+\ap{Horquilla por información}
+Un \textbf{creador de mercado} ofrece siempre un precio de compra y otro de venta. Supóngase que el valor verdadero es $\bar V+\Delta$ o $\bar V-\Delta$ con igual probabilidad. Una fracción $\mu$ de quienes llegan conoce el valor y el resto compra o vende al azar. La probabilidad de recibir una compra es
+\[P(\text{compra}|\text{alto})=\mu+\tfrac{1-\mu}{2}=\tfrac{1+\mu}{2},\]
+\[P(\text{compra}|\text{bajo})=\tfrac{1-\mu}{2}.\]
+Con el teorema de Bayes, al ver una compra la probabilidad de que el valor sea alto pasa de $\frac12$ a $\frac{1+\mu}2$. Para no perder de media, el precio de venta debe ser el valor esperado una vez vista esa compra,
+\[\text{ask}=\bar V+\mu\Delta,\qquad \text{bid}=\bar V-\mu\Delta,\]
+y la horquilla es $2\mu\Delta$. Con $\mu=10\,\%$ y $\Delta=2$~€ son 40 céntimos. La horquilla existe aunque el intermediario no tenga gastos ni beneficio.
+
+\begin{idea}Cada compra mueve el precio porque es información. El mercado no reacciona al dinero que entra, sino a lo que esa entrada hace sospechar.\end{idea}
+
+De aquí sale también el sentido económico de leer el volumen. Un volumen inusual sugiere que $\mu$ ha aumentado, es decir, que quizá haya alguien informado al otro lado.
+
+\ap{Señalización}
+Una empresa que afirma ir bien no convence a nadie, porque decirlo es gratis. Una que paga un dividendo elevado sí convence, porque una empresa mala no podría mantenerlo. La señal funciona cuando imitarla cuesta más a quien miente. Por la misma razón se exige que las cuentas de las cotizadas sean públicas y auditadas.
+
+\ap{Relación de principal y agente}
+El accionista posee la empresa y el directivo la dirige. El partícipe pone el dinero y el gestor decide. En ambos casos el contrato no puede prever todo y quien decide tiene objetivos propios. Un gestor que cobra una comisión fija sobre el patrimonio gana lo mismo acierte o falle.
+
+\begin{ejemplo}Un fondo indexado y otro activo obtienen un $7\,\%$ bruto durante 30 años, pero el segundo cobra un $1,5\,\%$ anual. Cada euro se convierte en $1,07^{30}=7,61$~€ en el primero y en unos $1,055^{30}=4,98$~€ en el segundo. La comisión se queda con un $35\,\%$ del resultado final.\end{ejemplo}
+
+\propiedades{Eficiencia y reparto}
+Una asignación es eficiente en el sentido de Pareto si no se puede mejorar a alguien sin empeorar a otro. Que un mercado sea eficiente en ese sentido no dice nada sobre si el reparto es justo. Las reglas del juego determinan quién se queda el excedente. En los mercados las fijan la CNMV en España, la ESMA en la Unión Europea y la SEC en Estados Unidos, que persiguen el uso de información privilegiada y limitan el apalancamiento de los particulares.
+
+\conexiones Explica el origen de la horquilla que se vio en el libro de órdenes \ver{1.1}. Con esto se cierra la microeconomía, que ha dado la formación del precio y la prima de riesgo. Falta saber sumar cobros de fechas distintas, y para ello se define el capital financiero \ver{2.1}.
+\preguntas \preg{¿La información privilegiada perjudica a alguien?}{Sí. Quien opera sin ella compra o vende en peores condiciones, y la horquilla se amplía para todos.}
+\end{tres}
+
+%=====================================================================
+\parte{2}{Economía financiera}{naranja}
+\tema{Capital financiero}
+\definicion{Un \textbf{capital financiero} es una pareja formada por una cantidad de dinero y la fecha en la que se cobra o se paga. Un activo es una lista de capitales, y para valorarlo hay que poder compararlos entre sí.}
+\begin{tira}{5}
+\cartaf{Capital financiero}{Pareja $(C,\,t)$ de cuantía y fecha.}{Cada cobro de un activo. Un activo es una lista de estas parejas.}
+\cartaf{Capitalización simple}{$C_n=C_0(1+in)$. Los intereses no generan intereses.}{Letras y operaciones de menos de un año.}
+\cartaf{Capitalización compuesta}{$C_n=C_0(1+i)^n$. Los intereses se reinvierten.}{Bonos, acciones y toda inversión a largo plazo.}
+\cartaf{Descuento}{$C_0=C_n(1+i)^{-n}$, lleva dinero futuro al presente.}{Cálculo del valor de un activo.}
+\carta{Equivalencia}{Dos capitales son equivalentes si valen igual en la misma fecha.}{Precio justo. Pagar hoy lo mismo que valen los cobros.}
+\end{tira}
+\begin{tres}
+\elementos{Ley financiera}
+Sumar 100~€ de hoy con 100~€ de dentro de tres años no tiene sentido hasta que se llevan a la misma fecha. La ley financiera es la regla que lo permite. Se le pide que sea proporcional a la cuantía, que no cambie el capital si no pasa el tiempo y que crezca con el plazo.
+
+En la ley simple el interés de cada periodo se calcula siempre sobre el capital inicial. En la compuesta se calcula sobre lo acumulado, de modo que $C_{t+1}=C_t(1+i)$, y encadenando $n$ periodos resulta $C_n=C_0(1+i)^n$. Para plazos cortos apenas difieren, porque
+\[(1+i)^n=1+ni+\tfrac{n(n-1)}{2}i^2+\dots\]
+y los términos que faltan en la simple son del orden de $i^2$. Para plazos largos la diferencia lo es todo. A un $7\,\%$ y 30 años, la simple multiplica el capital por 3,1 y la compuesta por 7,6.
+
+\ap{Tantos equivalentes}
+Un tipo mensual $i_{12}$ y uno anual $i$ son equivalentes si producen lo mismo en un año, $(1+i_{12})^{12}=1+i$. Un $1\,\%$ mensual no es un $12\,\%$ anual, sino $1,01^{12}-1=12,68\,\%$. Esto permite comparar estrategias con distinta duración, siempre que se cuente el tiempo que el dinero pasa sin invertir.
+
+\ap{Rentabilidad logarítmica}
+Un precio cambia por factores. Si sube un $10\,\%$ y baja un $10\,\%$, el resultado es $1,1\cdot0,9=0,99$ y no se vuelve al punto de partida. Los porcentajes no se pueden sumar. Se busca entonces una medida que sí se sume, y es la que convierte productos en sumas,
+\[r_t=\ln\frac{P_t}{P_{t-1}},\qquad \sum_{t=1}^{T}r_t=\ln\frac{P_T}{P_0}.\]
+Se llama \textbf{rentabilidad logarítmica}. Para cambios pequeños coincide con el porcentaje, porque $\ln(1+x)\simeq x$. Es la magnitud con la que se trabaja en cualquier estudio estadístico de precios.
+
+\propiedades{Volatilidad y plazo}
+Si las rentabilidades diarias son independientes, sus varianzas se suman. En $T$ días la varianza es $T\sigma^2$ y la desviación típica
+\[\sigma_T=\sigma\sqrt T .\]
+Con un $1\,\%$ diario y 252 sesiones, la volatilidad anual es $1\,\%\cdot\sqrt{252}\simeq15,9\,\%$. La media, en cambio, crece como $T$. A corto plazo domina el ruido y a largo plazo la tendencia, y el plazo en que se igualan es $T=(\sigma/\mu)^2$. Con $\mu=7\,\%$ y $\sigma=16\,\%$ anuales son algo más de 5 años.
+
+\figura{abanico}{Cuarenta trayectorias simuladas con volatilidad diaria del $1\,\%$. Las curvas marcan una y dos desviaciones típicas.}
+
+\begin{idea}El interés compuesto trabaja a favor de quien reinvierte y en contra de quien paga costes. Una comisión pequeña y repetida crece con la misma ley.\end{idea}
+
+\ap{Media geométrica}
+Lo que determina la riqueza final no es la media de las rentabilidades, sino el crecimiento compuesto, que vale aproximadamente
+\[g\simeq\mu-\tfrac12\sigma^2 .\]
+Se obtiene promediando $\ln(1+R)\simeq R-\frac12R^2$. Con $\mu=7\,\%$ y $\sigma=18\,\%$ queda $g\simeq5,4\,\%$. La volatilidad resta crecimiento, y con apalancamiento resta mucho más, porque $\sigma^2$ aumenta con el cuadrado.
+
+\conexiones El tipo $i$ es el precio del tiempo que resultó de la elección intertemporal \ver{1.6}. La ley simple se usa cuando el plazo es menor de un año, y es la que se aplica en las operaciones a corto plazo \ver{2.2}.
+\preguntas \preg{¿Por qué no se suman los porcentajes de cada año?}{Porque cada uno se aplica sobre una cantidad distinta. Se suman las rentabilidades logarítmicas, que convierten los productos en sumas.}
+\end{tres}
+
+\newpage
+\tema{Operación a corto plazo}
+\definicion{Una \textbf{operación a corto plazo} es un intercambio de capitales que se completa en menos de un año. Su medida es el \textbf{tanto efectivo}, el tipo que iguala lo que se entrega y lo que se recibe con todos los gastos incluidos.}
+\begin{tira}{4}
+\cartaf{Letra del Tesoro}{Se emite al descuento. Se paga menos que el nominal y se cobra el nominal.}{Referencia del tipo sin riesgo $r_f$ a corto plazo. Todo se compara con ella.}
+\cartaf{Mercado secundario}{Venta de la letra antes del vencimiento.}{Quien vende asume el tipo de ese día. Puede ganar o perder.}
+\cartaf{Repo}{Venta con pacto de recompra. Es un préstamo con garantía.}{Financiación diaria de los grandes operadores. Si se cierra, deben vender activos.}
+\carta{Tanto efectivo y TAE}{Tipo que iguala lo que se entrega y lo que se recibe, con gastos incluidos.}{Rentabilidad neta de comisiones, horquilla y tiempo sin invertir.}
+\end{tira}
+\begin{tres}
+\elementos{Letra del Tesoro}
+Una letra de 1\,000~€ a 364 días que cuesta 975~€ no paga cupones. Su rentabilidad en capitalización simple, con año comercial de 360 días, sale de $975\,(1+i\,\tfrac{364}{360})=1\,000$, luego
+\[i=\Big(\frac{1\,000}{975}-1\Big)\frac{360}{364}=2,54\,\% .\]
+Ese número es el punto de partida de cualquier valoración. Si una estrategia con riesgo no espera superar ese $2,54\,\%$ después de costes, no compensa.
+
+\ap{Descuento racional y comercial}
+El descuento racional calcula los intereses sobre lo que se presta, $D^r=C_0\,i\,n$. El comercial los calcula sobre el nominal, $D^c=C_n\,d\,n$. Para el mismo número, el comercial es más caro para quien recibe el dinero. Dos tipos solo se pueden comparar si se aplican sobre la misma base, y conviene comprobarlo cada vez que un producto financiero anuncia su coste.
+
+\ap{Repo}
+En un repo se entrega un bono, se recibe dinero y se pacta recomprar el bono al día siguiente por un poco más. Muchos fondos mantienen así carteras mayores que su capital. Mientras el préstamo se renueva no ocurre nada. Si los prestamistas dudan de la garantía y dejan de renovar, hay que vender los activos de inmediato y a cualquier precio. La caída que sigue no refleja una mala noticia sobre esos activos, sino falta de financiación.
+
+\propiedades{Venta antes del vencimiento}
+Al cabo de 182 días, quien vende la letra obtiene el valor actual de 1\,000~€ con el tipo de \textit{ese} momento. Si el mercado sigue pidiendo un $2,54\,\%$, cobra
+\[\frac{1\,000}{1+0,0254\cdot\frac{182}{360}}=987,3\ \text{€}.\]
+Si los tipos han subido al $5\,\%$ cobra 975,3~€, de modo que ha tenido el dinero inmovilizado medio año sin ganar casi nada. Aparece así la primera relación importante, la del precio que baja cuando el tipo sube, y aparece en el activo más seguro que hay.
+
+\ap{Coste anual de operar}
+Una operación paga la mitad de la horquilla y una comisión al entrar, y lo mismo al salir. Si el coste de ida y vuelta es $c$ y se hacen $N$ operaciones al año, el lastre anual es aproximadamente $N\,c$.
+
+\begin{center}\small\begin{tabular}{lrr}\toprule Estilo & $N$ al año & Lastre\\\midrule
+Comprar y mantener & 1 & 0,1~\%\\ Tendencias de meses & 6 & 0,6~\%\\ Semanal & 50 & 5~\%\\ Diario & 250 & 25~\%\\\bottomrule\end{tabular}\end{center}
+
+Se ha tomado $c=0,1\,\%$. El lastre se mide sobre el dinero movido en cada operación. Una estrategia diaria debe acertar mucho más solo para empatar.
+
+\begin{idea}Antes de preguntar si una estrategia acierta, conviene calcular cuánto tiene que acertar para cubrir sus costes.\end{idea}
+
+\begin{ejemplo}Una operación gana un $3\,\%$ en 20 días. En tanto anual equivalente sería $1,03^{365/20}-1=71\,\%$, pero ese número supone encontrar una oportunidad idéntica cada 20 días, sin fallos ni esperas. La TAE de una sola operación no es la rentabilidad de una estrategia.\end{ejemplo}
+
+\conexiones Aplica la ley simple del capital financiero \ver{2.1} y da el tipo sin riesgo $r_f$ que necesita cualquier valoración \ver{4.1}. La letra tiene un solo cobro. Cuando hay muchos cobros iguales se llega al bono \ver{2.3}.
+\preguntas \preg{¿Está de verdad libre de riesgo una letra?}{De impago casi por completo, si el Estado es solvente. Si se vende antes de vencer puede dar pérdidas, y la inflación puede reducir lo que se compra con ella.}
+\end{tres}
+
+\newpage
+\tema{Bono}
+\definicion{Un \textbf{bono} es un préstamo dividido en títulos que se pueden comprar y vender. Quien lo tiene cobra una cantidad fija cada año, el cupón, y al vencimiento recupera el nominal.}
+\begin{tira}{4}
+\cartaf{Renta temporal pospagable}{$\displaystyle V_0=C\,\frac{1-(1+i)^{-n}}{i}$}{Los cupones de un bono.}
+\cartaf{Pago final}{$N(1+i)^{-n}$}{La devolución del nominal al vencimiento.}
+\cartaf{Renta perpetua}{$\displaystyle V_0=\frac{C}{i}$}{Deuda perpetua y acciones de dividendo fijo. Son las más sensibles al tipo.}
+\carta{Renta diferida}{Se multiplica por $(1+i)^{-d}$.}{Empresas que tardarán años en repartir beneficios.}
+\end{tira}
+\begin{tres}
+\elementos{Cupones y nominal}
+Quien compra un bono presta $N$ euros y recibe cada año un cupón $C$ y al final el nominal. Su precio es el valor actual de esos cobros,
+\[P=C\,\frac{1-(1+i)^{-n}}{i}+N(1+i)^{-n}.\]
+La suma de cupones es una progresión geométrica de razón $(1+i)^{-1}$, y por eso se cierra en una fracción. El cupón y el nominal quedan fijados al emitir. Lo único que cambia después es $i$, el tipo que exige el mercado, y el precio es la variable que se ajusta.
+
+\propiedades{Relación entre precio y tipo}
+Un bono con cupón del $3\,\%$ comprado cuando el mercado paga un $3\,\%$ cuesta exactamente su nominal. Si al día siguiente se emiten bonos iguales al $4\,\%$, nadie pagará 1\,000~€ por el antiguo. Su precio cae hasta que rinde también un $4\,\%$.
+
+\begin{center}\small\begin{tabular}{lrrr}\toprule Cupón del 3~\% & $i=2\,\%$ & $i=3\,\%$ & $i=4\,\%$\\\midrule
+5 años & 1\,047,13 & 1\,000 & 955,48\\ 20 años & 1\,163,51 & 1\,000 & 864,10\\\bottomrule\end{tabular}\end{center}
+
+\figura{bono}{Precio de dos bonos con cupón del $3\,\%$ y nominal de 1\,000~€. El de 20 años reacciona unas tres veces más que el de 5.}
+
+\ap{Duración}
+Se quiere una cifra que resuma la sensibilidad. Se deriva $P=\sum_t \mathrm{FC}_t(1+i)^{-t}$,
+\[\frac{dP}{di}=-\frac{1}{1+i}\sum_t t\,\frac{\mathrm{FC}_t}{(1+i)^{t}} ,\]
+y dividiendo entre $P$ aparece una media de los plazos ponderada por lo que vale cada cobro,
+\[D=\frac{\sum_t t\,\mathrm{FC}_t(1+i)^{-t}}{P},\qquad \frac{\Delta P}{P}\simeq-\frac{D}{1+i}\,\Delta i .\]
+$D$ es la \textbf{duración} y se mide en años. Para el bono de 5 años vale 4,72 y un punto de subida resta un $4,6\,\%$ según la fórmula. El cálculo exacto da un $4,5\,\%$. La diferencia se debe a que la curva no es recta. Para el de 20 años la duración es 15,3.
+
+\begin{idea}Lo seguro de un bono es lo que paga, no lo que vale antes de vencer. Un bono público a 20 años no tiene apenas riesgo de impago y puede caer un $14\,\%$ si el tipo sube un punto.\end{idea}
+
+\ap{Rentabilidad implícita}
+En macroeconomía se resume el mercado de bonos con $i=R_B/P_B$, la renta anual dividida entre el precio. Es la fórmula de la renta perpetua, $P_B=R_B/i$, escrita al revés. Cuando sube la demanda de bonos sube su precio y baja el tipo. Las dos frases describen el mismo hecho.
+
+\ap{Riesgo de impago}
+Si el emisor puede no pagar, el comprador exige un tipo mayor. Para un bono a un año que con probabilidad $q$ no paga nada, un inversor neutral al riesgo pide un $i$ que cumpla $(1-q)(1+i)=1+r_f$. Con $q$ pequeño, $i\simeq r_f+q$. Ese exceso se llama \textbf{prima de riesgo} o diferencial, y su subida es una de las señales más seguidas de tensión financiera.
+
+\conexiones Repite con muchos cobros lo que ya ocurría al vender una letra antes de tiempo \ver{2.2}. En el bono los cobros están fijados de antemano. Si no lo están y pueden crecer, el activo es una acción \ver{2.4}.
+\preguntas \preg{¿Se pierde dinero si se mantiene hasta el vencimiento?}{No se pierde en euros, salvo impago. Sí se puede perder poder de compra, y se renuncia a los tipos más altos que hayan aparecido después.}
+\end{tres}
+
+\newpage
+\tema{Acción}
+\definicion{Una \textbf{acción} es una parte de la propiedad de una empresa. Da derecho a una parte de los beneficios que se reparten, los dividendos, cuyo importe no se conoce de antemano y que no tienen fecha final.}
+\begin{tira}{4}
+\cartaf{Renta geométrica}{Cada término crece a razón $1+g$.}{Dividendos que crecen con los beneficios.}
+\cartaf{Geométrica perpetua}{$\displaystyle V_0=\frac{C}{i-g}$, si $i>g$}{Valor de una acción según el modelo de Gordon.}
+\cartaf{Renta aritmética}{Cada término aumenta una cantidad fija.}{Planes que suben la cuota un importe fijo cada año.}
+\carta{Renta fraccionada}{Pagos cada mes con el tipo equivalente $i_{12}$.}{Aportaciones mensuales a un fondo indexado.}
+\end{tira}
+\begin{tres}
+\elementos{Valor por dividendos}
+Una acción no vence y sus pagos no están fijados. El modelo más sencillo supone que el próximo dividendo es $D_1$, que después crece a una tasa constante $g$ y que se exige una rentabilidad $r$. Es una renta geométrica perpetua,
+\[P=\sum_{t=1}^{\infty}\frac{D_1(1+g)^{t-1}}{(1+r)^t}
+=\frac{D_1}{1+r}\cdot\frac{1}{1-\frac{1+g}{1+r}}=\frac{D_1}{r-g}.\]
+La suma solo converge si $g<r$. Tiene sentido económico, porque ninguna empresa puede crecer para siempre más deprisa que la economía que la contiene.
+
+Si se despeja la rentabilidad queda $r=D_1/P+g$. Lo que gana un accionista a largo plazo es la rentabilidad por dividendo más el crecimiento.
+
+\figura{gordon}{Valor con $D_1=4$~€ y $g=3\,\%$. Un punto más de rentabilidad exigida rebaja el precio de 100~€ a 80~€.}
+
+\ap{PER}
+Si la empresa reparte una fracción $b$ del beneficio por acción $B$, entonces $D_1=bB$ y
+\[\mathrm{PER}=\frac PB=\frac{b}{r-g}.\]
+Un PER alto puede significar que se espera mucho crecimiento, que se exige poca rentabilidad o que el precio es excesivo. El número solo no distingue entre los tres casos.
+
+\ap{Aportación periódica}
+Invertir una cantidad fija $A$ cada mes es una renta constante fraccionada. Su valor final tras $n$ meses es
+\[V_n=A\,\frac{(1+i_{12})^n-1}{i_{12}} .\]
+Con 200~€ al mes, 25 años y un $6\,\%$ anual, $i_{12}=1,06^{1/12}-1=0,487\,\%$ y resultan 135\,258~€, de los que 60\,000~€ son aportados.
+
+\figura{aportaciones}{Valor de 200~€ mensuales al $6\,\%$ anual constante. En la realidad la rentabilidad varía cada año y el resultado puede ser bastante peor o mejor.}
+
+Aportar siempre la misma cantidad tiene un efecto añadido. Se compran más participaciones cuando están baratas y menos cuando están caras, y el precio medio pagado es la media armónica, que nunca supera a la aritmética. Con precios 10, 5 y 10 y 100~€ cada vez, se compran $10+20+10=40$ participaciones a un coste medio de $300/40=7,50$~€, menor que el precio medio de 8,33~€.
+
+\begin{cuidado}Esto no hace más rentable aportar poco a poco que invertir todo al principio. Si el activo tiene rentabilidad esperada positiva, esperar tiene un coste. Lo que se consigue es reducir el riesgo de entrar en mal momento.\end{cuidado}
+
+\propiedades{Sensibilidad del valor}
+El valor depende de una diferencia pequeña, $r-g$. Con $r=7\,\%$ y $g=3\,\%$ el denominador es $4\,\%$, y cualquier cambio de un punto en $r$ o en $g$ lo altera en una cuarta parte. Si las previsiones de crecimiento bajan del $3\,\%$ al $2\,\%$, la acción pasa de 100~€ a 80~€, aunque el dividendo de este año no haya cambiado ni un céntimo.
+
+\begin{idea}Las noticias mueven el precio a través de $D$, de $g$ o de $r$. Ante cualquier titular, la pregunta útil es a cuál de los tres afecta.\end{idea}
+
+Se entiende también por qué las empresas de crecimiento sufren más cuando suben los tipos. Sus cobros están lejos, son una renta diferida, y su duración es muy alta.
+
+\ap{Crecimiento con la inflación}
+Si la cuota sube cada año con la inflación, el plan pasa a ser una renta geométrica de razón $1+\pi$. Es la forma de que el esfuerzo de ahorro y el resultado final se mantengan en euros de poder de compra constante.
+
+\conexiones Es un bono \ver{2.3} de cupones crecientes y sin vencimiento, y por eso su duración es mayor y su precio cambia más. Tanto bonos como acciones se pueden comprar con dinero prestado, y eso es el apalancamiento \ver{2.5}.
+\preguntas \preg{¿Cuánto vale una empresa que no reparte dividendos?}{Lo que se espera que reparta más adelante. Mientras tanto reinvierte el beneficio, y ese crecimiento debe compensar la espera.}
+\end{tres}
+
+\newpage
+\tema{Apalancamiento}
+\definicion{El \textbf{apalancamiento} es el uso de dinero prestado para tener una posición mayor que el capital propio. Se mide con $L$, el valor de la posición dividido entre ese capital.}
+\begin{tira}{4}
+\cartaf{Préstamo}{Se recibe $C_0$ y se devuelve con intereses.}{Permite tener una posición mayor que el capital propio.}
+\cartaf{Préstamo americano}{Solo intereses y devolución total al final.}{Es la estructura de un bono, vista desde quien emite.}
+\cartaf{Sistema francés}{Cuota constante, $a=C_0\,\dfrac{i}{1-(1+i)^{-n}}$}{Hipotecas. Une el tipo de interés con el precio de la vivienda.}
+\carta{Garantía}{Bien que responde de la deuda.}{Margen que exige el intermediario. Si se agota, cierra la posición.}
+\end{tira}
+\begin{tres}
+\elementos{Capital propio y deuda}
+Se dispone de un capital propio $K$ y se controla una posición de valor $L\,K$ pidiendo prestado el resto, $(L-1)K$, a un tipo $i$. Si el activo rinde $R_A$, el resultado es $LK\,R_A-(L-1)K\,i$, y dividido entre $K$
+\[R_K=L\,R_A-(L-1)\,i=i+L\,(R_A-i).\]
+La última forma lo aclara todo. El apalancamiento multiplica la diferencia entre lo que rinde el activo y lo que cuesta la deuda. Si esa diferencia es positiva amplifica la ganancia, y si es negativa amplifica la pérdida. No crea rentabilidad donde no la hay.
+
+\begin{ejemplo}Con $L=5$ e $i=3\,\%$, un activo que sube un $4\,\%$ en el año da $20-12=8\,\%$. Si baja un $4\,\%$ da $-20-12=-32\,\%$. La ganancia se duplica y la pérdida se multiplica por ocho.\end{ejemplo}
+
+\figura{apalancamiento}{Variación del capital propio sin contar intereses. Con 10 a 1, una caída del $10\,\%$ deja la cuenta a cero.}
+
+\ap{Posición corta}
+Vender en corto es pedir prestado un título en lugar de dinero. Se vende hoy a $P_0$, se recompra después a $P_1$ y se devuelve. El resultado es $P_0-P_1$ menos el coste del préstamo. La ganancia máxima es $P_0$, si el título deja de valer nada, y la pérdida no tiene límite, porque el precio puede subir sin tope. Una posición larga y una corta no son simétricas.
+
+\ap{Préstamo hipotecario}
+En el sistema francés, un préstamo de 200\,000~€ a 30 años cuesta 843~€ al mes con un $3\,\%$ nominal y 1\,074~€ con un $5\,\%$. Quien puede pagar 843~€ al mes podía pedir 200\,000~€ y ahora solo unos 157\,000~€. La demanda de vivienda, y su precio, dependen del tipo de interés por la misma aritmética que los bonos.
+
+\propiedades{Distancia a la ruina}
+Sin contar intereses, el capital propio desaparece cuando la pérdida $L\,|R_A|$ alcanza el $100\,\%$, es decir, cuando el activo cae $1/L$. Con $L=30$ basta un $3,3\,\%$, un movimiento que una divisa puede hacer en una semana agitada. El intermediario cierra la posición antes, al consumirse el margen, y por eso una caída pasajera se convierte en una pérdida definitiva. Quien no está apalancado puede esperar a la recuperación y quien lo está no.
+
+\ap{Apalancamiento óptimo}
+El crecimiento compuesto con apalancamiento $L$, según la aproximación de la media geométrica, es
+\[g(L)\simeq i+L(\mu-i)-\tfrac12L^2\sigma^2 .\]
+El beneficio crece con $L$ y la penalización con $L^2$. Existe un máximo,
+\[L^*=\frac{\mu-i}{\sigma^2},\]
+que con $\mu=7\,\%$, $i=3\,\%$ y $\sigma=18\,\%$ vale 1,23. A partir de $2L^*$ se crece menos que sin invertir. Es la misma expresión que la cartera óptima $w^*$ con $A=1$, obtenida ahora desde el interés compuesto.
+
+\begin{idea}El apalancamiento razonable para una cartera de acciones es pequeño. Las proporciones de 20 o 30 a 1 que ofrecen algunos productos solo tienen sentido con una fracción muy pequeña del capital.\end{idea}
+
+\ap{Coste amortizado}
+El saldo vivo de un préstamo es siempre el valor actual de las cuotas que quedan. Un inversor que mantiene un bono hasta el vencimiento puede valorarlo así e ignorar el precio diario. Si se ve obligado a vender antes, el precio que cuenta es el de mercado, y la diferencia aparece de golpe.
+
+\conexiones El óptimo $L^*$ coincide con la cartera $w^*$ \ver{1.3} cuando $A=1$. Aquí termina la valoración con tipos dados. Falta saber de dónde salen esos tipos y los beneficios de las empresas, y ambos dependen del ciclo económico \ver{3.1}.
+\preguntas \preg{¿Una hipoteca es apalancamiento?}{Sí. Con un $20\,\%$ de entrada, $L=5$, y una caída del $20\,\%$ en el precio de la vivienda elimina el capital aportado. La diferencia es que nadie obliga a vender mientras se paguen las cuotas.}
+\end{tres}
+
+%=====================================================================
+\parte{3}{Macroeconomía}{verde}
+\tema{Ciclo económico}
+\definicion{El \textbf{ciclo económico} es la sucesión de periodos en los que la producción crece por encima o por debajo de lo habitual. Se describe con tres variables, producción, inflación y empleo, que actúan a la vez sobre todos los activos.}
+\begin{tira}{4}
+\cartaf{Producción}{$Y=C+I+G+(X-M)$}{Los beneficios de las empresas en conjunto crecen con $Y$. Fija los flujos y $g$.}
+\cartaf{Inflación}{$\pi_t=\dfrac{\mathrm{IPC}_t-\mathrm{IPC}_{t-1}}{\mathrm{IPC}_{t-1}}$}{Reduce lo que se podrá comprar con cobros fijos. Daña a los bonos.}
+\cartaf{Empleo}{Ley de Okun. El paro sube cuando la producción crece poco.}{Anticipa el consumo y las decisiones del banco central.}
+\carta{Fluctuaciones}{El consumo es suave y la inversión muy variable.}{Las empresas de bienes duraderos y de equipo oscilan más que las de alimentación.}
+\end{tira}
+\begin{tres}
+\elementos{Producción, inflación y empleo}
+El valor de un activo es una suma de flujos descontados. La macroeconomía entra en esa suma por el numerador, porque los beneficios dependen de la producción, y por el denominador, porque la inflación y el empleo determinan el tipo de interés. Muchas noticias actúan por los dos caminos a la vez y en sentidos opuestos. Un dato de empleo muy bueno mejora los beneficios esperados y a la vez hace temer una subida de tipos. Por eso la bolsa puede caer con una buena noticia.
+
+\ap{Magnitudes nominales y reales}
+El poder de compra crece según el tipo real. De $1+i=(1+r)(1+\pi)$ sale
+\[r=\frac{1+i}{1+\pi}-1\simeq i-\pi .\]
+Un depósito al $2\,\%$ con inflación del $3\,\%$ pierde cerca de un $1\,\%$ de poder de compra al año. Un bono promete euros y no bienes, y por eso la inflación inesperada es su principal enemigo. Una acción es una parte de una empresa que puede subir sus precios, lo que la protege en parte y con retraso.
+
+\ap{Cuadrantes del ciclo}
+El ciclo se puede ordenar con dos preguntas, si el crecimiento sube o baja respecto a lo que se esperaba y si la inflación sube o baja. Resultan cuatro cuadrantes, y a cada uno le corresponden activos que suelen comportarse mejor. La razón está en la fórmula del valor. Con crecimiento alto e inflación baja mejoran los flujos y no sube el descuento. Con crecimiento bajo e inflación alta empeoran ambos, y es el caso más difícil para una cartera.
+
+\figura{ciclo}{Activos que suelen comportarse mejor en cada cuadrante. Son tendencias medias y tienen excepciones.}
+
+\propiedades{Amplificación por la inversión}
+El consumo cambia poco porque las familias reparten el gasto en el tiempo, como en la elección intertemporal. La inversión de las empresas depende de lo que hagan las demás. Si todas invierten, hay demanda y todas aciertan. Si ninguna lo hace, invertir sola es un error. Es otro juego de coordinación con dos equilibrios, y explica que un cambio de confianza produzca oscilaciones grandes en $I$ y en los beneficios.
+
+\ap{Anticipación del mercado}
+El precio recoge expectativas. Cuando se publica una caída del PIB, la bolsa suele llevar meses cayendo, y con frecuencia empieza a subir antes de que termine la recesión. Lo que mueve el precio no es el dato, sino su diferencia con lo que se esperaba,
+\[\Delta P\ \propto\ \text{dato}-\E[\text{dato}] .\]
+
+\begin{idea}Saber en qué fase está la economía no basta para ganar dinero, porque los demás también lo saben. Haría falta saberlo antes o interpretarlo mejor.\end{idea}
+
+\begin{cuidado}Las fases del ciclo se identifican bien mirando hacia atrás. Mientras suceden son dudosas, los datos se publican con retraso y se revisan. La duración tampoco es regular, y no hay una ley que diga que las crisis llegan cada diez años.\end{cuidado}
+
+\conexiones La inversión de las empresas es otro juego de coordinación \ver{1.5}. El ciclo indica cuándo conviene subir o bajar el tipo de interés. Cómo se consigue depende del dinero y de los bancos \ver{3.2}.
+\preguntas \preg{¿Por qué cae la bolsa con un buen dato de empleo?}{Porque el dato mejora los beneficios esperados y también hace esperar tipos más altos. Si pesa más lo segundo, el valor baja.}
+\end{tres}
+
+\newpage
+\tema{Dinero}
+\definicion{El \textbf{dinero} es el activo que se acepta como medio de pago. Una parte pequeña la emite el banco central y el resto lo crean los bancos al conceder préstamos. Su precio es el tipo de interés.}
+\begin{tira}{5}
+\cartaf{Dinero base}{Efectivo y reservas. Lo controla el banco central.}{Punto donde empieza toda variación de tipos.}
+\cartaf{Dinero bancario}{Depósitos creados al conceder préstamos.}{Más crédito, más compras de activos. Menos crédito, ventas.}
+\cartaf{Tipo oficial}{Coste del dinero a un día entre bancos.}{Referencia de $r_f$ para todos los plazos.}
+\cartaf{Mercado de dinero}{$M^s/P=L(Y,i)$ fija el tipo.}{El dinero sobrante compra bonos. Sube su precio y baja $i$.}
+\carta{Balance del banco}{Activo menos pasivo igual a patrimonio neto.}{Si caen los activos, el patrimonio se agota pronto. Un banco está muy apalancado.}
+\end{tira}
+\begin{tres}
+\elementos{Creación de dinero}
+Cuando un banco concede un préstamo de 1\,000~€, anota 1\,000~€ en la cuenta del cliente. No los ha sacado de otro sitio. El dinero bancario nace con el crédito y desaparece al devolverlo. Por eso la cantidad de dinero que busca inversiones depende de las ganas de prestar y de endeudarse, y no solo de lo que decida el banco central.
+
+\ap{Mercado de dinero y mercado de bonos}
+La gente reparte su riqueza entre dinero, que no renta, y bonos, que sí. Si el banco central aumenta la cantidad de dinero, muchos tienen más del que desean y compran bonos. La demanda de bonos sube, su precio sube y su rentabilidad baja, hasta que el tipo es tan bajo que la gente acepta quedarse con el dinero nuevo.
+
+\figura{dinero}{El aumento de la oferta de dinero, a la izquierda, equivale a un aumento de la demanda de bonos, a la derecha.}
+
+\ap{Balance de un banco}
+Un banco con 100~€ de activos, 95~€ de depósitos y 5~€ de capital tiene $L=20$. Una caída del $5\,\%$ en sus activos lo deja sin patrimonio. Además presta a largo plazo y debe a la vista, de modo que si todos los depositantes acuden a la vez no puede pagar aunque sea solvente. Es el juego del pánico aplicado a los depósitos, y la razón de que existan el fondo de garantía y el prestamista de última instancia.
+
+\propiedades{Transmisión del tipo oficial}
+\begin{center}\begin{tikzpicture}[font=\inter\fontsize{7.4}{9}\selectfont,n/.style={draw=pc,fill=pc!8,rounded corners=1mm,align=center,inner sep=1.5mm,text width=37mm},node distance=3.4mm]
+\node[n](a){tipo oficial};\node[n,right=5mm of a](b){tipos de letras y bonos};\node[n,below=of b](c){hipotecas y crédito a empresas};\node[n,left=5mm of c](d){tasa de descuento de las acciones};\node[n,below=of d](e){consumo, inversión y tipo de cambio};\node[n,right=5mm of e](g){producción e inflación};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/g}\draw[-{Stealth},pc,line width=.8pt](\x)--(\y);\end{tikzpicture}\end{center}
+
+El tipo oficial es a un día y los bonos son a años. Los une la expectativa. Prestar a dos años debe rendir lo mismo que prestar a uno y renovar,
+\[(1+i_2)^2=(1+i_1)(1+i_1^{e}),\]
+más una prima por inmovilizar el dinero. Si se espera que el tipo suba del $2\,\%$ al $4\,\%$, el tipo a dos años ronda el $3\,\%$ ya hoy. Los tipos largos recogen, por tanto, lo que se espera que haga el banco central. Cuando los tipos largos quedan por debajo de los cortos, el mercado espera bajadas, que suelen llegar con una recesión.
+
+\ap{Crédito y precio de los activos}
+El banco gana la diferencia entre lo que cobra y lo que paga. Como no conoce bien a quien le pide dinero, exige garantías o raciona el crédito. Cuando los activos que sirven de garantía suben de precio se presta más, y con ese crédito se compran más activos. El proceso se alimenta a sí mismo en las subidas y también en las bajadas.
+
+\begin{idea}Buena parte de los grandes movimientos de los mercados son cambios en las condiciones de crédito. En 1929 se compraban acciones a crédito, y al reclamarse los préstamos hubo que vender todo a la vez.\end{idea}
+
+\begin{ejemplo}Si el tipo oficial sube un punto y arrastra igual al tipo a 5 años, un bono de duración 4,7 cae cerca de un $4,5\,\%$, y una acción valorada con $r-g=4\,\%$ cae hasta un $20\,\%$ si nada más cambia.\end{ejemplo}
+
+\conexiones El banco reúne el apalancamiento \ver{2.5} y el juego del pánico \ver{1.5}. Aquí el tipo se ha fijado con la producción dada, pero cada uno depende del otro. El modelo IS-LM \ver{3.3} los determina a la vez.
+\preguntas \preg{¿Imprimir dinero sube siempre los precios?}{No de inmediato. Si el dinero nuevo se queda en reservas o se ahorra, el gasto no aumenta. A largo plazo, más dinero con la misma producción sí lleva a precios más altos.}
+\end{tres}
+
+\newpage
+\tema{Modelo IS-LM}
+\definicion{El \textbf{modelo IS-LM} determina a la vez la producción y el tipo de interés, como el punto en el que están en equilibrio el mercado de bienes y el de dinero. Supone que los precios no cambian.}
+\begin{tira}{4}
+\cartaf{Curva IS}{Equilibrio en el mercado de bienes, $Y=C(Y-T)+I(i)+G$. Decreciente.}{Tipos más altos frenan la inversión y los beneficios.}
+\cartaf{Curva LM}{Equilibrio en el mercado de dinero, $M/P=L(Y,i)$. Creciente.}{Con más actividad se necesita más dinero y sube el tipo.}
+\cartaf{Política fiscal}{Cambia $G$ o $T$ y desplaza la IS.}{Más emisión de deuda y tipos más altos. Bonos a la baja.}
+\carta{Política monetaria}{Cambia $M$ y desplaza la LM.}{Tipos más bajos. Bonos y acciones al alza.}
+\end{tira}
+\begin{tres}
+\elementos{Mercado de bienes y mercado de dinero}
+El tipo de interés aparece en los dos mercados. En el de bienes decide cuánto se invierte y en el de dinero lo que cuesta mantener efectivo. La renta también está en los dos. No se puede fijar una sin la otra, y el punto donde se cortan las curvas da el par $(Y,\,i)$ que satisface a ambos. Para quien invierte, ese punto contiene justo lo que necesita. $Y$ orienta los flujos e $i$ el descuento.
+
+\ap{Ecuaciones IS y LM}
+Con formas lineales, $C=c_0+c_1(Y-T)$, $I=b_0-b_1i$ y $L=kY-hi$, la IS es
+\[Y=\frac{1}{1-c_1}\big(c_0-c_1T+b_0+G-b_1i\big)\]
+y la LM es $i=(kY-M/P)/h$. El factor $1/(1-c_1)$ es el multiplicador. Un euro de gasto se convierte en renta de alguien, que gasta una parte $c_1$, y así sucesivamente, $1+c_1+c_1^2+\dots=1/(1-c_1)$.
+
+\figura{islm}{Ambas políticas aumentan la renta. La fiscal sube el tipo de interés y la monetaria lo baja. Para un bono, los efectos son opuestos.}
+
+\propiedades{Política fiscal expansiva}
+Si sube $G$, la IS se desplaza a la derecha. La renta aumenta y con ella la demanda de dinero, de modo que sube el tipo y parte de la inversión privada se retira. Es el efecto expulsión. En los mercados se traduce en bonos que bajan y acciones con efecto dudoso, porque mejoran los beneficios y empeora el descuento. Suelen ganar las empresas que reciben el gasto.
+
+\ap{Política monetaria expansiva}
+Si sube $M$, la LM baja. Cae el tipo y aumenta la inversión. Los bonos suben, y las acciones se benefician por los dos lados de la fórmula. Es el caso más favorable y explica la atención que se presta a cada reunión del banco central.
+
+\ap{Efectos sobre los activos}
+\begin{center}\small\setlength{\tabcolsep}{3.2pt}\begin{tabular}{@{}lcccc@{}}\toprule Medida & $Y$ & $i$ & Bonos & Acciones\\\midrule
+Fiscal expansiva & \sube & \sube & \baja & dudoso\\
+Fiscal restrictiva & \baja & \baja & \sube & dudoso\\
+Monetaria expansiva & \sube & \baja & \sube & \sube\\
+Monetaria restrictiva & \baja & \sube & \baja & \baja\\
+Restrictiva fiscal y & & & & \\
+\quad expansiva monetaria & dudoso & \baja & \sube & dudoso\\\bottomrule\end{tabular}\end{center}
+
+Las flechas suponen que la medida no se esperaba. Si estaba prevista, el precio ya se movió cuando se formó la expectativa, y el día del anuncio puede no pasar nada.
+
+\ap{Trampa de la liquidez}
+Con tipos cercanos a cero la LM es casi horizontal. Dar más dinero no baja el tipo, porque la gente prefiere guardarlo a comprar bonos que no rentan. Los bancos centrales recurren entonces a comprar bonos a largo plazo directamente. Con $i$ muy bajo, las valoraciones se vuelven muy sensibles. Una perpetua pasa de $C/0,02=50\,C$ a $C/0,01=100\,C$ con un solo punto, y el camino de vuelta es igual de brusco.
+
+\begin{idea}El efecto de una política sobre un activo se obtiene en dos pasos. Primero se mira hacia dónde van $Y$ e $i$ y después se sustituye en la fórmula del valor.\end{idea}
+
+\conexiones La LM es el mercado de dinero \ver{3.2} visto para cada nivel de renta. El modelo mantiene fijos los precios, y por eso no puede hablar de inflación. Al dejar que cambien se llega a la oferta y la demanda agregadas \ver{3.4}.
+\preguntas \preg{¿Qué pasa si se combinan una política fiscal expansiva y una monetaria restrictiva?}{El tipo de interés sube con seguridad, porque ambas empujan en ese sentido. El efecto sobre la producción depende de cuál sea mayor.}
+\end{tres}
+
+\newpage
+\tema{Oferta y demanda agregadas}
+\definicion{La \textbf{demanda agregada} es la producción que se quiere comprar a cada nivel de precios, y la \textbf{oferta agregada}, la que las empresas quieren producir. Su cruce determina los precios y la producción de toda la economía.}
+\begin{tira}{4}
+\cartaf{Demanda agregada}{Renta que equilibra IS y LM para cada nivel de precios.}{Se mueve con el gasto, los impuestos, el dinero y la confianza.}
+\cartaf{Oferta a corto plazo}{$Y=\bar Y+\alpha(P-P^e)$}{Solo las sorpresas de precios cambian la producción.}
+\cartaf{Oferta a largo plazo}{Vertical en $\bar Y$.}{El crecimiento de los beneficios a largo plazo no puede venir de la inflación.}
+\carta{Curva de Phillips}{$\pi=\pi^e-\theta(u-u_n)+\mu$}{Con paro bajo se teme inflación y se esperan subidas de tipos.}
+\end{tira}
+\begin{tres}
+\elementos{Perturbaciones de demanda y de oferta}
+Una caída de la confianza o del crédito desplaza la demanda agregada a la izquierda. Bajan a la vez la producción y los precios, y el banco central puede bajar tipos sin dudar. Una subida del petróleo o una interrupción de suministros desplaza la oferta. La producción baja y los precios suben, y el banco central debe elegir cuál de los dos problemas atiende.
+
+\figura{oada}{En una perturbación de demanda, $P$ e $Y$ se mueven juntos. En una de oferta negativa se mueven en sentido contrario.}
+
+\ap{Curva de Phillips}
+La oferta agregada dice que se produce más de lo normal si los precios superan lo esperado. Dándole la vuelta, $P=P^e+(Y-\bar Y)/\alpha$. Se resta el nivel de precios del año anterior para pasar a inflación, y se usa la ley de Okun para sustituir la producción por el paro. Queda
+\[\pi=\pi^e-\theta(u-u_n)+\mu .\]
+Cada término tiene nombre. $\pi^e$ son las expectativas, $\theta(u-u_n)$ la presión de la demanda y $\mu$ las perturbaciones de oferta.
+
+\propiedades{Respuesta de bonos y acciones}
+Con perturbaciones de demanda, bonos y acciones se compensan. Si cae la actividad bajan los beneficios y las acciones, pero también bajan los tipos y suben los bonos. Con una perturbación de oferta negativa caen los dos. Los beneficios empeoran y la inflación obliga a subir tipos.
+
+\begin{center}\small\setlength{\tabcolsep}{3.4pt}\begin{tabular}{@{}lccccc@{}}\toprule Perturbación & $Y$ & $P$ & $i$ & Bonos & Acciones\\\midrule
+Demanda negativa & \baja & \baja & \baja & \sube & \baja\\
+Demanda positiva & \sube & \sube & \sube & \baja & \sube\\
+Oferta negativa & \baja & \sube & \sube & \baja & \baja\\
+Oferta positiva & \sube & \baja & \baja & \sube & \sube\\\bottomrule\end{tabular}\end{center}
+
+\begin{idea}La cartera clásica de acciones y bonos protege frente a problemas de demanda, no de oferta. Por eso algunas carteras añaden oro y materias primas.\end{idea}
+
+\ap{Expectativas de inflación}
+Si todos esperan un $5\,\%$ de inflación, se piden subidas salariales del $5\,\%$ y los precios suben un $5\,\%$ aunque el paro esté en su nivel natural. La expectativa se cumple a sí misma. El objetivo del banco central es que $\pi^e$ no se mueva, y para conseguirlo reacciona con fuerza. Una regla sencilla que describe su conducta sube el tipo más de un punto por cada punto de inflación, de modo que el tipo \textit{real} aumente y frene la demanda.
+
+\ap{Corto y largo plazo}
+Tras una expansión monetaria, a corto plazo suben $Y$ y $P$. Con el tiempo se ajustan las expectativas, la oferta a corto plazo se desplaza y la producción vuelve a $\bar Y$ con precios más altos. El efecto sobre la producción es temporal y el efecto sobre los precios permanece. Para los activos significa que una subida de la bolsa basada solo en dinero barato no tiene detrás más beneficios reales a largo plazo.
+
+\begin{ejemplo}Con $\pi^e=2\,\%$, $\theta=0,5$, $u=4\,\%$, $u_n=6\,\%$ y una subida de la energía $\mu=1\,\%$, resulta $\pi=2+1+1=4\,\%$. Quien tuviese un bono al $3\,\%$ comprado esperando un $2\,\%$ de inflación pasa de ganar un $1\,\%$ real a perder un $1\,\%$.\end{ejemplo}
+
+\conexiones La demanda agregada resume el equilibrio IS-LM \ver{3.3} para cada nivel de precios. Todo se ha descrito en un país cerrado. Al abrirlo entran las compras y el capital del exterior, y aparece un precio nuevo, el tipo de cambio \ver{3.5}.
+\preguntas \preg{¿Cómo se distingue una perturbación de otra?}{Por los precios. Si la producción y los precios bajan juntos, el origen es la demanda. Si la producción baja y los precios suben, es la oferta.}
+\end{tres}
+
+\newpage
+\tema{Tipo de cambio}
+\definicion{El \textbf{tipo de cambio} es el precio de una moneda expresado en otra. Lo fijan el comercio y, sobre todo, los movimientos de capital entre países, que buscan la mayor rentabilidad.}
+\begin{tira}{4}
+\cartaf{Ventaja comparativa}{Cada país produce aquello en lo que su coste de oportunidad es menor.}{Sectores que ganan y que pierden al cambiar aranceles o costes de transporte.}
+\cartaf{Balanza de pagos}{Un déficit corriente se financia vendiendo activos al exterior.}{La entrada de capital extranjero sostiene bonos y bolsa. Su salida los hunde a la vez que la moneda.}
+\cartaf{Tipo de cambio}{Precio de una moneda en otra.}{Es un activo más. Se compra una divisa por lo que rentará.}
+\carta{Globalización}{Bienes, capital y personas se mueven más.}{Las bolsas se mueven juntas. Diversificar por países protege menos en las crisis.}
+\end{tira}
+\begin{tres}
+\elementos{Paridad de intereses}
+Se compran dólares para pagar importaciones, para viajar o para invertir. El último motivo mueve la mayor parte del dinero. Un inversor europeo compara dos opciones para un año. En euros obtiene $1+i$. En dólares compra $1/E$ dólares, donde $E$ es el precio en euros de un dólar, gana $1+i^*$ y vuelve a cambiar al tipo que haya entonces, $E^e$. Si ambas opciones no rindiesen lo mismo, el dinero iría todo a la mejor y el tipo de cambio se movería hasta igualarlas,
+\[1+i=(1+i^*)\frac{E^e}{E}\quad\Rightarrow\quad i-i^*\simeq\frac{E^e-E}{E}.\]
+Se llama \textbf{paridad de intereses}. El país con tipos más altos es aquel cuya moneda se espera que pierda valor en la misma proporción.
+
+\begin{ejemplo}Con un $4\,\%$ en euros y un $2\,\%$ en dólares, la paridad implica que el dólar se encarezca un $1,96\,\%$ en un año. El tipo más alto no es una ganancia gratis.\end{ejemplo}
+
+\ap{Contrato a plazo}
+Si el tipo de cambio futuro se pacta hoy a un precio $F$, la operación no tiene riesgo y la paridad debe cumplirse exactamente,
+\[F=E\,\frac{1+i}{1+i^*} .\]
+De no ser así, se podría pedir prestado en una moneda, prestar en la otra y ganar sin poner dinero ni asumir riesgo. Eso es un \textbf{arbitraje}. El precio de un futuro no es una predicción, sino el precio que impide el arbitraje. Con el mismo argumento, el futuro de un índice bursátil vale $F=S(1+r_f-q)$, donde $q$ es la rentabilidad por dividendo.
+
+\begin{idea}Hay precios que se cumplen por expectativas, como la paridad con $E^e$, y precios que se cumplen por arbitraje, como la paridad con $F$. Los primeros fallan a menudo y los segundos casi nunca.\end{idea}
+
+\ap{Balanza de pagos}
+La cuenta corriente mide lo que un país vende al exterior menos lo que compra. Si compra más de lo que vende, debe pagar la diferencia vendiendo activos o pidiendo prestado,
+\[\text{cuenta corriente}+\text{entrada neta de capital}=0 .\]
+Un país con déficit depende de que el exterior quiera seguir comprando sus bonos y acciones. Si deja de querer, caen los bonos, la bolsa y la moneda a la vez. El inversor extranjero pierde por los tres lados, y al vender agrava la caída. Es otra vez el juego del pánico.
+
+\propiedades{Apreciación tras una subida de tipos}
+Si $i$ sube sin que cambie la previsión $E^e$, la igualdad exige que baje $E$ hoy, es decir, que el dólar cueste menos euros. El euro se aprecia de golpe y después se deprecia poco a poco. Así se explica que una divisa suba con el anuncio de una subida de tipos y caiga más tarde.
+
+\ap{Efecto en las empresas}
+Si el euro se aprecia, las exportaciones europeas se encarecen fuera y los beneficios obtenidos en dólares valen menos al convertirlos. Las empresas que importan materias primas ganan. Una acción española con ventas en América es, en parte, una posición en divisas.
+
+\ap{Aranceles}
+Un arancel encarece el producto importado. Gana el productor nacional que compite con él, y pierden el consumidor y las industrias que lo usan como materia prima. En términos agregados es una perturbación de oferta negativa, con precios más altos y menos producción, y sus efectos sobre los activos son los de esa fila de la tabla del tema anterior.
+
+\begin{cuidado}Los países con tipos altos no siempre ven caer su moneda en la medida prevista. Hay quien pide prestado en monedas de tipo bajo para invertir en las de tipo alto. Suele dar ganancias pequeñas durante mucho tiempo y pérdidas grandes en poco. Cobra una prima por ese riesgo.\end{cuidado}
+
+\conexiones La salida de capital repite el juego del pánico \ver{1.5}, y un arancel es una perturbación de oferta \ver{3.4}. Con esto están explicadas todas las piezas. El valor de un activo \ver{4.1} las reúne en una sola ecuación.
+\preguntas \preg{¿Conviene comprar la moneda del país con tipos más altos?}{Según la paridad, lo que se gana de interés se pierde con el cambio. Cuando no se cumple, la ganancia lleva asociado el riesgo de caídas bruscas.}
+\end{tres}
+
+%=====================================================================
+\parte{4}{Valor, precio y estrategia}{morado}
+\tema{Valor de un activo}
+\definicion{El \textbf{valor de un activo} es la suma de los cobros que se esperan de él, llevados a hoy con un tipo que incluye el tiempo y el riesgo. Es la ecuación a la que han llegado las tres partes anteriores.}
+\begin{center}\begin{tikzpicture}[font=\fontsize{8.8}{10.6}\selectfont,c/.style={draw=#1,fill=#1!8,line width=.7pt,rounded corners=1.2mm,align=center,inner sep=2mm,text width=47mm},f/.style={-{Stealth[length=2.2mm]},draw=#1,line width=.9pt}]
+\node(eq)[font=\large]{$\displaystyle V_0=\sum_{t}\ \frac{\E[\mathrm{FC}_t]}{(1+r_f+\rho)^{t}}$};
+\node[c=verde,left=26mm of eq,yshift=13mm](a){{\inter\bfseries\color{verde}Flujos esperados}\\producción, márgenes, empleo,\\comercio, tipo de cambio};
+\node[c=naranja,left=26mm of eq,yshift=-13mm](b){{\inter\bfseries\color{naranja}Plazo}\\duración del bono, crecimiento $g$,\\empresas con beneficios lejanos};
+\node[c=verde,right=26mm of eq,yshift=13mm](d){{\inter\bfseries\color{verde}Tipo sin riesgo}\\inflación, banco central,\\mercado de dinero, IS-LM};
+\node[c=azul,right=26mm of eq,yshift=-13mm](e){{\inter\bfseries\color{azul}Prima de riesgo}\\aversión, covarianza con el consumo,\\liquidez, impago, confianza};
+\draw[f=verde](a.east)--(eq);\draw[f=naranja](b.east)--(eq);\draw[f=verde](d.west)--(eq);\draw[f=azul](e.west)--(eq);
+\end{tikzpicture}\end{center}
+\begin{tres}
+\elementos{Factores dominantes de cada activo}
+\begin{center}\small\setlength{\tabcolsep}{3pt}\begin{tabularx}{\linewidth}{@{}lL@{}}\toprule Activo & Lo que más pesa\\\midrule
+Letra & $r_f$ a corto plazo\\ Bono público largo & $r_f$ a largo plazo e inflación\\ Bono de empresa & $r_f$ y riesgo de impago\\ Acción estable & dividendo y $r_f$\\ Acción de crecimiento & $g$, $r_f$ y $\rho$\\ Índice bursátil & $Y$, $r_f$ y $\rho$\\ Divisa & diferencia de tipos y flujos de capital\\ Materia prima & oferta y demanda físicas, $Y$ mundial\\ Oro & tipo real y miedo\\\bottomrule\end{tabularx}\end{center}
+
+\propiedades{Efecto de una noticia}
+Se toma el titular «la inflación sale por encima de lo previsto». El tipo sin riesgo esperado sube, porque el banco central reaccionará. Los flujos nominales suben algo si las empresas trasladan precios. La prima puede subir si aumenta la incertidumbre. El bono, que tiene flujos fijos, solo recibe lo malo y cae. La acción recibe efectos mezclados y suele caer menos si la empresa puede subir precios. 
+
+\begin{center}\small\setlength{\tabcolsep}{3pt}\begin{tabularx}{\linewidth}{@{}Lccc@{}}\toprule Noticia no esperada & $\E[\mathrm{FC}]$ & $r_f$ & $\rho$\\\midrule
+Inflación alta & dudoso & \sube & \sube\\ Bajada de tipos & \sube & \baja & \baja\\ Recesión & \baja & \baja & \sube\\ Quiebra de un banco & \baja & \baja & \sube\\ Beneficio mejor de una empresa & \sube & igual & igual\\\bottomrule\end{tabularx}\end{center}
+
+\ap{Diferencia entre valor y precio}
+$V_0$ depende de magnitudes que nadie conoce con exactitud. Cada participante calcula el suyo con sus previsiones y su aversión al riesgo, y envía órdenes. El precio $P_0$ es el resultado del cruce de esas órdenes. Puede separarse del valor porque alguien necesita vender con urgencia, porque muchos imitan a otros o porque quien sabe que el precio es erróneo no tiene capital para corregirlo.
+
+\figura[0.78]{valorprecio}{Simulación en la que el precio se separa del valor y tiende a volver. En la realidad solo se observa la línea negra.}
+
+La dificultad es que solo se ve el precio. Afirmar que un activo está caro es afirmar que se conoce $V_0$ mejor que el resto.
+
+\begin{idea}Una caída puede ser una oportunidad, si ha bajado el precio y no el valor, o una advertencia, si el valor ha bajado también. El gráfico por sí solo no distingue los dos casos.\end{idea}
+
+\conexiones Los flujos vienen del ciclo \ver{3.1}, el tipo del dinero \ver{3.2} y la prima de la decisión con riesgo \ver{1.4}. Si el precio se separa del valor hay una ganancia posible. Hasta qué punto puede separarse es lo que discute la hipótesis de mercado eficiente \ver{4.2}.
+\preguntas \preg{¿Se puede calcular el valor exacto de una acción?}{No. Depende de previsiones. Con $r-g=4\,\%$, equivocarse un punto cambia el resultado alrededor de una cuarta parte, así que se obtiene un intervalo y no un número.}
+\end{tres}
+
+\newpage
+\tema{Mercado eficiente}
+\definicion{Un \textbf{mercado eficiente} es aquel cuyo precio recoge ya toda la información disponible. Si lo es del todo, ninguna regla basada en datos conocidos gana más que lo que corresponde a su riesgo.}
+\begin{tira}{4}
+\cartaf{Libre entrada}{El beneficio extraordinario atrae competidores y se anula.}{El precio recoge la información conocida.}
+\cartaf{Cambios imprevisibles}{Lo previsible ya está en el precio.}{Los cambios del precio son imprevisibles. Se parecen a un paseo aleatorio.}
+\cartaf{Eficiencia incompleta}{Informarse cuesta, y ese coste debe recuperarse.}{Quedan ganancias pequeñas para quien paga información, riesgo o paciencia.}
+\carta{Estrategia}{Regla que intenta capturar una de esas ganancias.}{Hay que decir cuál es, quién la paga y comprobar que existe.}
+\end{tira}
+\begin{tres}
+\elementos{Precio como martingala}
+Si el precio es la mejor previsión del valor con la información disponible, $P_t=\E[V\,|\,\mathcal I_t]$, su valor esperado mañana es
+\[\E[P_{t+1}|\mathcal I_t]=\E\big[\E[V|\mathcal I_{t+1}]\,\big|\,\mathcal I_t\big]=\E[V|\mathcal I_t]=P_t .\]
+Si hoy se supiera que mañana se va a mejorar la estimación, se mejoraría hoy. Un proceso con esta propiedad se llama \textbf{martingala}. El precio no es aleatorio porque el mercado sea irracional, sino porque lo que se podía prever ya se ha usado.
+
+En la práctica hay que añadir la rentabilidad normal del activo, $\E[P_{t+1}|\mathcal I_t]=P_t(1+r_f+\rho)$. Para un día ese término es muy pequeño, unas centésimas de punto, y el movimiento típico es de un punto.
+
+\propiedades{Límites de la eficiencia}
+Si el precio recogiese toda la información, nadie pagaría por buscarla. Si nadie la buscase, el precio no la recogería. Tiene que quedar una ineficiencia suficiente para pagar a quienes la corrigen. El mercado es difícil de batir por la competencia de quienes lo intentan, no por una ley exacta.
+
+Que haya emociones e información asimétrica no demuestra que ganar sea fácil. Para aprovechar el error de otros hay que reconocerlo a tiempo, distinguirlo del azar y soportar que tarde en corregirse.
+
+\ap{Origen de la ganancia}
+\begin{center}\small\setlength{\tabcolsep}{3pt}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{23mm}LL@{}}\toprule Familia & Supone que & La ganancia vendría de\\\midrule
+Tendencia & la información se incorpora despacio y se imita & quienes reaccionan tarde\\
+Rebote en niveles & el precio exagera y vuelve & quienes venden con urgencia\\
+Volumen y perfil & hay agentes informados y dejan rastro & quienes operan sin información\\
+Patrones de giro & el cambio de manos lleva tiempo & quienes siguen la tendencia antigua\\
+Largo plazo & el riesgo se paga & la prima de riesgo, que no quita nada a nadie\\\bottomrule\end{tabularx}\end{center}
+
+Las dos primeras se contradicen. La tendencia necesita que las rentabilidades seguidas se parezcan y el rebote necesita que se compensen. Ambas pueden cumplirse en plazos o activos diferentes, pero no a la vez en el mismo sitio.
+
+\ap{Esperanza de una estrategia}
+Una estrategia gana $B$ con probabilidad $p$, pierde $S$ con probabilidad $1-p$ y paga un coste $c$ en cada operación. Compensa si
+\[pB-(1-p)S-c>0 .\]
+En un mercado sin memoria y sin deriva, la probabilidad de llegar a un objetivo situado a distancia $B$ antes que a un stop a distancia $S$ es exactamente $p_0=S/(S+B)$. Al sustituir, $p_0B-(1-p_0)S=0$. La esperanza es cero sea cual sea la proporción elegida, y queda $-c$. Alejar el objetivo o acercar el stop cambia la frecuencia de aciertos, no el resultado medio.
+
+\begin{idea}Este es el punto de comparación de todas las estrategias. Una regla solo aporta algo si acierta más que $p_0=S/(S+B)$ en una muestra grande y con costes incluidos.\end{idea}
+
+\ap{Comprobación de una estrategia}
+\begin{enumerate}
+\item Escribir la regla sin ambigüedad, de forma que un programa pueda aplicarla.
+\item Calcular $p_0$ y el coste $c$ antes de mirar ningún resultado.
+\item Aplicarla a datos que no se hayan usado para diseñarla.
+\item Aplicarla también a precios simulados al azar y comparar.
+\item Contar cuántas reglas se han probado. Entre 100 reglas inútiles, unas 5 parecerán buenas con una confianza del $95\,\%$.
+\end{enumerate}
+\begin{cuidado}Con $n$ operaciones, el error típico de la frecuencia de aciertos es $\sqrt{p(1-p)/n}$. Para distinguir un $55\,\%$ de un $50\,\%$ con dos errores típicos hacen falta unas 400 operaciones. Con 20 operaciones no se puede concluir casi nada.\end{cuidado}
+
+\conexiones La libre entrada \ver{1.2} es la razón de que las ganancias fáciles desaparezcan. El valor $p_0$ es el punto de partida del segundo documento, \textit{Estrategias de mercado}, en el que cada estrategia se define, se analiza y se compara con él.
+\preguntas \preg{¿Un mercado eficiente acierta siempre?}{No. Sus errores existen, pero no se pueden prever con la información disponible, y unas veces van en un sentido y otras en el contrario.}
+\end{tres}
+\end{document}

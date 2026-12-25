@@ -1,0 +1,62 @@
+{
+ "5A S&P 500": {
+  "cagr": 0.0542,
+  "vol": 0.1194,
+  "sharpe": 0.5016,
+  "fall": -0.206,
+  "trades": 7.5
+ },
+ "5A Nasdaq": {
+  "cagr": 0.0884,
+  "vol": 0.1603,
+  "sharpe": 0.6087,
+  "fall": -0.3732,
+  "trades": 10.5
+ },
+ "5B S&P 500": {
+  "cagr": -0.0499,
+  "vol": 0.1041,
+  "sharpe": -0.4394,
+  "fall": -0.6814,
+  "trades": 453.5
+ },
+ "5B Nasdaq": {
+  "cagr": -0.0396,
+  "vol": 0.1407,
+  "sharpe": -0.2161,
+  "fall": -0.7314,
+  "trades": 484.5
+ },
+ "hold S&P 500": {
+  "cagr": 0.0365,
+  "vol": 0.1911,
+  "sharpe": 0.2832,
+  "fall": -0.5678,
+  "trades": 0.0
+ },
+ "hold Nasdaq": {
+  "cagr": 0.0483,
+  "vol": 0.2517,
+  "sharpe": 0.313,
+  "fall": -0.7793,
+  "trades": 0.0
+ },
+ "5A": {
+  "sharpe": 0.5551,
+  "null_sharpe": 0.2117,
+  "p_value": 0.0066
+ },
+ "5B": {
+  "sharpe": -0.3278,
+  "null_sharpe": 0.1211,
+  "p_value": 0.9967
+ },
+ "monthly": {
+  "sharpe": 0.5289,
+  "hold": 0.3768,
+  "fall": -0.3874,
+  "fall_hold": -0.8476,
+  "null_sharpe": 0.2923,
+  "p_value": 0.001
+ }
+}

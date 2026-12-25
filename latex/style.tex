@@ -1,0 +1,74 @@
+\providecommand{\cuerpo}{11pt}\documentclass[\cuerpo]{article}
+\usepackage[a4paper,landscape,left=8mm,right=11mm,top=7mm,bottom=9mm,footskip=5mm]{geometry}
+\usepackage{amsmath,amssymb}\usepackage{mathpazo}\usepackage[no-math]{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\newfontfamily\inter[Path=fonts/,Extension=.otf,UprightFont=*-Regular,BoldFont=*-SemiBold,ItalicFont=*-Italic,BoldItalicFont=*-SemiBoldItalic]{Inter}
+\usepackage{polyglossia}\setdefaultlanguage{spanish}
+\usepackage{icomma,graphicx,multicol,xcolor,booktabs,tabularx,array,needspace,enumitem,microtype}
+\usepackage[most]{tcolorbox}\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{fancyhdr,tocloft}\usepackage[hidelinks]{hyperref}
+\definecolor{azul}{HTML}{1F5FA8}\definecolor{verde}{HTML}{1E8449}\definecolor{rojo}{HTML}{B3261E}
+\definecolor{naranja}{HTML}{C46A12}\definecolor{morado}{HTML}{6B3FA0}\definecolor{petroleo}{HTML}{0F6E78}\definecolor{granate}{HTML}{8E2444}\definecolor{gris}{HTML}{6B7078}\definecolor{tinta}{HTML}{1B1B1B}
+\colorlet{pc}{azul}\color{tinta}
+\setlength{\columnsep}{6mm}\setlength{\parindent}{0pt}\setlength{\parskip}{3.2pt}\linespread{1.0}
+\setlength{\abovedisplayskip}{4pt plus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt}\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{3pt}
+\setlist{nosep,leftmargin=3.6mm,itemsep=1pt}\tolerance=1500\emergencystretch=8mm\raggedbottom
+\setlength{\multicolsep}{4pt}\setcounter{unbalance}{0}\clubpenalty=5000\widowpenalty=5000
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\def\pnum{}\def\ptit{}
+\fancyfoot[L]{\inter\fontsize{7}{8}\selectfont\color{gris}\doctitulo}\fancyfoot[R]{\inter\fontsize{7}{8}\selectfont\color{gris}\thepage}
+\AddToHook{shipout/background}{\ifx\pnum\empty\else\begin{tikzpicture}[remember picture,overlay]
+ \fill[pc] ([yshift=-18mm-\pnum*17mm]current page.north east) rectangle +(-6mm,-15mm);
+ \node[white,font=\inter\bfseries\small] at ([xshift=-3mm,yshift=-25.5mm-\pnum*17mm]current page.north east){\pnum};\end{tikzpicture}\fi}
+\newcommand{\parte}[3]{\clearpage\gdef\pnum{#1}\gdef\ptit{#2}\colorlet{pc}{#3}\setcounter{tema}{0}\phantomsection\addcontentsline{toc}{section}{\texorpdfstring{\color{#3}}{}#1\quad #2}%
+ {\inter\bfseries\fontsize{19}{21}\selectfont\color{pc}\strut#1\enspace #2\par}\vspace{1pt}{\color{pc}\hrule height 1.1pt}\vspace{5pt}}
+\newcounter{tema}
+\newcommand{\tema}[1]{\refstepcounter{tema}\par\phantomsection\expandafter\label\expandafter{t\pnum.\thetema}\addcontentsline{toc}{subsection}{\pnum.\thetema\quad #1}%
+ {\inter\bfseries\fontsize{13.5}{16}\selectfont\color{pc}\pnum.\thetema\enspace #1\par}\nobreak\vspace{3pt}}
+\newcommand{\ap}[1]{\par\needspace{4\baselineskip}\vspace{2pt}{\inter\bfseries\fontsize{9.6}{11}\selectfont\color{pc}#1\par}\nobreak\vspace{-1pt}}
+\newcommand{\figura}[3][1]{\par\vspace{2pt}\begin{minipage}{\linewidth}\centering\includegraphics[width=#1\linewidth]{figs/#2.pdf}\par\vspace{1pt}
+ {\inter\fontsize{7.8}{9.5}\selectfont\color{gris!80!black}\raggedright #3\par}\end{minipage}\par\vspace{3pt}}
+\newcommand{\figancha}[3][1]{\par\vspace{2pt}\begin{center}\vspace{-2mm}\includegraphics[width=#1\linewidth]{figs/#2.pdf}\par\vspace{1pt}
+ {\inter\fontsize{7.8}{9.5}\selectfont\color{gris!80!black}#3\par}\vspace{-2mm}\end{center}}
+% carta: arriba el concepto economico, abajo su traduccion al mercado
+\newtcolorbox{cartabox}[2][]{skin=bicolor,colback=white,colframe=pc,boxrule=.6pt,arc=1.2mm,left=1.8mm,right=1.8mm,top=1mm,bottom=1mm,middle=1mm,
+ fonttitle=\inter\bfseries\fontsize{8.6}{10}\selectfont,coltitle=white,colbacktitle=pc,toptitle=.6mm,bottomtitle=.6mm,title={#2},halign=flush left,halign lower=flush left,
+ fontupper=\fontsize{9.4}{11.3}\selectfont,fontlower=\fontsize{9.4}{11.3}\selectfont,colbacklower=pc!10,space to upper,#1}
+\newcommand{\carta}[3]{\begin{cartabox}{#1}#2\tcblower #3\end{cartabox}}
+\newcommand{\cartaf}[3]{\begin{cartabox}[overlay={\draw[pc,-{Stealth[length=2mm]},line width=.9pt] (frame.east)--+(3.4mm,0);}]{#1}#2\tcblower #3\end{cartabox}}
+\newenvironment{tira}[1]{\begin{tcbraster}[raster columns=#1,raster equal height=rows,raster column skip=3.6mm,raster row skip=2.5mm,raster before skip=2pt,raster after skip=5pt]}{\end{tcbraster}}
+\newtcolorbox{cj}[2]{enhanced,breakable=false,colback=#1!6,colframe=#1!6,boxrule=0pt,leftrule=1.1mm,borderline west={1.1mm}{0pt}{#1},arc=0pt,left=2.6mm,right=1.6mm,top=.8mm,bottom=.9mm,before skip=4pt,after skip=4pt,
+ fontupper=\fontsize{\dimexpr.94\dimexpr\sz pt\relax\relax}{\dimexpr1.13\dimexpr\sz pt\relax\relax}\selectfont,before upper={{\inter\bfseries\fontsize{8.4}{10}\selectfont\color{#1}#2\enspace}\setlength{\parskip}{2pt}}}
+\newenvironment{idea}{\begin{cj}{pc}{Idea}}{\end{cj}}
+\newenvironment{cuidado}{\begin{cj}{rojo}{Cuidado}}{\end{cj}}
+\newenvironment{ejemplo}{\begin{cj}{gris}{Ejemplo}}{\end{cj}}
+% cada tema ajusta su cuerpo de letra (tamanos en ajuste_*.tex) para llenar su pagina
+\newcounter{bl}\newcommand{\tam}[2]{\expandafter\def\csname tam#1\endcsname{#2}}\newcommand{\sz}{10}
+\newenvironment{tres}{\stepcounter{bl}\ifcsname tam\thebl\endcsname\edef\sz{\csname tam\thebl\endcsname}\fi\label{ini\thebl}%
+ \fontsize{\sz}{\dimexpr1.21\dimexpr\sz pt\relax\relax}\selectfont\begin{multicols}{3}\raggedcolumns}{\label{fin\thebl}\end{multicols}}
+\newcommand{\E}{\mathbb{E}}\newcommand{\sube}{\ensuremath{\uparrow}}\newcommand{\baja}{\ensuremath{\downarrow}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\cfttoctitlefont}{\inter\bfseries\large}\setlength{\cftbeforesecskip}{4pt}\renewcommand{\cftsecfont}{\inter\bfseries\small}\renewcommand{\cftsubsecfont}{\small}\renewcommand{\cftsecpagefont}{\inter\small}\renewcommand{\cftsubsecpagefont}{\small}
+\setlength{\cftsubsecindent}{4mm}\setlength{\cftbeforesubsecskip}{0pt}\renewcommand{\cftdotsep}{2}
+\makeatletter\newcommand{\indice}{\@starttoc{toc}}\makeatother
+% ficha de una estrategia: contexto, entrada, stop, objetivo, invalidacion, aciertos al azar
+\newcommand{\ficha}[7]{\begin{tcolorbox}[enhanced,colback=white,colframe=pc,boxrule=.6pt,arc=1mm,left=1.6mm,right=1.6mm,top=.7mm,bottom=.7mm,before skip=5pt,after skip=5pt,
+ colbacktitle=pc,coltitle=white,toptitle=.5mm,bottomtitle=.5mm,fonttitle=\inter\bfseries\fontsize{8.6}{10}\selectfont,title={#1}]
+ \fontsize{9.5}{11.4}\selectfont\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.08}\def\et##1{\leavevmode\inter\bfseries\fontsize{7.6}{9}\selectfont\color{##1}}%
+ \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{15.5mm}L@{}}{\et{gris}Contexto}&#2\\{\et{azul}Entrada}&#3\\{\et{rojo}Stop}&#4\\{\et{verde}Objetivo}&#5\\{\et{gris}Se anula}&#6\\{\et{gris}Azar}&#7\end{tabularx}\end{tcolorbox}}
+% ---- macros del documento de resultados
+\newcommand{\real}[3][1]{\par\begin{center}\vspace{-1mm}\includegraphics[width=#1\linewidth]{\figdir/#2.pdf}\par\vspace{1pt}{\inter\fontsize{7.8}{9.5}\selectfont\color{gris!80!black}#3\par}\vspace{-2mm}\end{center}}
+\newcommand{\notas}[2]{\par\vspace{2pt}\begin{minipage}{\linewidth}\centering\includegraphics[width=\linewidth]{figs/#1.pdf}\par\vspace{1pt}{\inter\fontsize{7.6}{9.2}\selectfont\color{pc}\raggedright #2\par}\end{minipage}\par\vspace{4pt}}
+\newtcolorbox{pruebabox}[1]{enhanced,colback=white,colframe=pc,boxrule=.6pt,arc=1mm,left=1.6mm,right=1.6mm,top=.7mm,bottom=.7mm,before skip=5pt,after skip=5pt,colbacktitle=pc,coltitle=white,toptitle=.5mm,bottomtitle=.5mm,fonttitle=\inter\bfseries\fontsize{8.6}{10}\selectfont,title={#1}}
+\newcommand{\prueba}[2]{\begin{pruebabox}{#1}\fontsize{9.5}{11.6}\selectfont\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.08}\begin{tabularx}{\linewidth}{@{}>{\leavevmode\inter\bfseries\fontsize{7.6}{9}\selectfont\color{gris}\raggedright\arraybackslash}p{19mm}L@{}}#2\end{tabularx}\end{pruebabox}}
+
+% ---- estructura de cada concepto: Concepto, Elementos, Propiedades, Conexiones, Preguntas
+\newcommand{\etiq}[1]{\tcbox[on line,colback=pc,colframe=pc,boxrule=0pt,arc=.7mm,boxsep=0pt,left=1.1mm,right=1.1mm,top=.8mm,bottom=.8mm]{\inter\bfseries\fontsize{6.8}{7}\selectfont\textcolor{white}{\MakeUppercase{#1}}}}
+\newcommand{\definicion}[1]{{\fontsize{10.8}{13.4}\selectfont\etiq{Concepto}\enspace #1\par}\vspace{4pt}}
+\newcommand{\fase}[2]{\par\needspace{4\baselineskip}\vspace{4pt}{\etiq{#1}\enspace\inter\bfseries\fontsize{9.8}{11.4}\selectfont\color{pc}\raggedright #2\par}\nobreak\vspace{-.5pt}}
+\newcommand{\elementos}[1]{\fase{Elementos}{#1}}
+\newcommand{\propiedades}[1]{\fase{Propiedades}{#1}}
+\newcommand{\conexiones}{\par\needspace{3\baselineskip}\vspace{4pt}\etiq{Conexiones}\enspace\ignorespaces}
+\newcommand{\preguntas}{\par\needspace{3\baselineskip}\vspace{4pt}\etiq{Preguntas}\enspace\ignorespaces}
+\newcommand{\preg}[2]{{\inter\bfseries\fontsize{.88\dimexpr\sz pt\relax}{1.1\dimexpr\sz pt\relax}\selectfont\color{pc}#1}\enspace #2\par}
+\newcommand{\ver}[1]{\mbox{\hyperref[t#1]{\inter\bfseries\footnotesize\color{pc}[#1]}}}

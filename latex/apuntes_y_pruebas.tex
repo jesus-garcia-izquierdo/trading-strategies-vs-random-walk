@@ -1,0 +1,1488 @@
+\input{style}
+\newcommand{\doctitulo}{Jesús García Izquierdo - https://github.com/jesus-garcia-izquierdo/trading-strategies-vs-random-walk}
+\newcommand{\figdir}{figs}
+\input{sizes_apuntes_y_pruebas}
+\begin{document}
+{\inter\bfseries\fontsize{14}{17}\selectfont\color{azul}\doctitulo\par}\vspace{2pt}
+{\inter\bfseries\fontsize{20}{23}\selectfont Estrategias de mercado, apuntes y pruebas con datos reales\par}\vspace{5pt}
+\begin{center}
+\begin{tikzpicture}[font=\fontsize{9.2}{11}\selectfont,
+ b/.style={draw=#1,line width=.7pt,rounded corners=1.2mm,fill=#1!7,align=center,inner sep=2mm,text width=47mm},
+ q/.style={draw=#1,line width=.7pt,rounded corners=1.2mm,fill=white,align=center,inner sep=2mm,text width=56mm},f/.style={-{Stealth[length=2.3mm]},line width=.9pt,draw=#1}]
+\node[b=verde](a){{\inter\bfseries\color{verde}Tendencia y niveles}\\Dow, fases, soportes,\\líneas y canales};
+\node[b=naranja,right=5mm of a](c){{\inter\bfseries\color{naranja}Impulsos y Fibonacci}\\tres impulsos, retrocesos,\\sistema Fibo impulso};
+\node[b=granate,right=5mm of c](d){{\inter\bfseries\color{granate}Patrones}\\W, M, hombros, triángulos,\\banderas, rectángulos};
+\node[b=morado,right=5mm of d](e){{\inter\bfseries\color{morado}Indicadores}\\medias, MACD, RSI,\\Heiken Ashi};
+\node[b=petroleo,right=5mm of e](g){{\inter\bfseries\color{petroleo}Volumen}\\esfuerzo y resultado, perfil,\\tipos de día};
+\node[q=tinta,below=9mm of d,text width=266mm](h){{\inter\bfseries Una operación completa}\\[1pt]contexto \ $\longrightarrow$\ {\color{azul}entrada}\ $\longrightarrow$\ {\color{rojo}stop}, pérdida $S$\ $\longrightarrow$\ {\color{verde}objetivo}, ganancia $B$\ $\longrightarrow$\ tamaño de la posición};
+\foreach \x/\y in {a/verde,c/naranja,d/granate,e/morado,g/petroleo}\draw[f=\y](\x.south)--(h.north-|\x.south);
+\node[q=azul,below=9mm of h,xshift=-72mm](i){{\inter\bfseries\color{azul}La cuenta}\\$p\,B-(1-p)\,S-c>0$\\y acertar más que el azar, $p>\dfrac{S}{S+B}$};
+\node[q=rojo,right=9mm of i](j){{\inter\bfseries\color{rojo}El capital}\\riesgo por operación, rachas,\\apalancamiento, disciplina};
+\node[q=gris,right=9mm of j](k){{\inter\bfseries\color{gris}El largo plazo}\\ciclo, cuatro cuadrantes,\\carteras, aportaciones};
+\draw[f=azul](h.south-|i.north)--(i.north);\draw[f=rojo](h.south-|j.north)--(j.north);\draw[f=gris](h.south-|k.north)--(k.north);
+\end{tikzpicture}
+\end{center}
+{\renewcommand{\cftsubsecfont}{\fontsize{8.2}{9.4}\selectfont}\renewcommand{\cftsubsecpagefont}{\fontsize{8.2}{9.4}\selectfont}\setlength{\cftbeforesecskip}{2pt}\begin{multicols}{3}\indice\end{multicols}}
+{\fontsize{9.6}{11.6}\selectfont Cada estrategia se presenta con una ficha igual para todas. La última línea, «Azar», indica con qué frecuencia se alcanzaría el objetivo antes que el stop si el precio se moviese sin memoria y sin tendencia. Es el número que hay que superar, con costes incluidos, para poder decir que la regla aporta algo. En las figuras el azul marca compras, el rojo ventas y stops, y el verde objetivos. Este documento es material de estudio y no una recomendación de inversión.\par}
+
+%=================================================================
+\parte{1}{Operación de mercado}{azul}
+\tema{Operación de mercado}
+\definicion{Una \textbf{operación} es la compra o la venta de un activo que se cierra más tarde con la transacción contraria. Su resultado es la diferencia entre los dos precios, menos los costes. Todas las estrategias de este documento son reglas para abrir y cerrar operaciones.}
+\begin{tira}{5}
+\cartaf{Renta fija}{Bonos, letras, depósitos.}{Se conocen los pagos. El precio depende del tipo de interés.}
+\cartaf{Renta variable}{Acciones, índices, fondos, divisas y materias primas.}{No hay pagos asegurados. Se gana por dividendos y por diferencia de precio.}
+\cartaf{Derivados}{Futuros, opciones y CFD.}{Su valor depende de otro activo. Permiten apalancarse y ponerse corto.}
+\cartaf{Posición}{Larga, se compra y gana si sube. Corta, se vende algo prestado y gana si baja.}{Resultado $n(P_1-P_0)$ en largo y $n(P_0-P_1)$ en corto.}
+\carta{Marco temporal}{Duración de cada vela.}{La misma regla puede dar señales opuestas en 15 minutos y en semanal.}
+\end{tira}
+\begin{tres}
+\elementos{Orden}
+La orden \textit{a mercado} se ejecuta ya, al precio que haya. La orden \textit{limitada} espera un precio mejor y puede no ejecutarse. La orden \textit{stop} se convierte en orden a mercado al tocarse un nivel. Un stop limita la pérdida, pero no la garantiza. Si el precio abre con un hueco por debajo, se vende a lo que haya.
+
+\ap{Índice bursátil}
+Un índice resume el precio de un grupo de empresas con una media ponderada. El IBEX 35, el DAX, el Nasdaq 100 o el S\&P 500 son los más usados. Cuando una empresa cae mucho sale del índice y entra otra, de modo que el índice como tal no quiebra. Sí puede pasar décadas por debajo de su máximo.
+
+\ap{Futuro y CFD}
+Un \textbf{futuro} es un compromiso de comprar o vender en una fecha a un precio pactado hoy. Se negocia en un mercado organizado y tiene vencimientos, en los índices el tercer viernes de marzo, junio, septiembre y diciembre. Un \textbf{CFD} paga la diferencia de precio entre la apertura y el cierre de la posición, y la otra parte es el propio intermediario.
+
+El movimiento mínimo se llama \textit{tick} y su valor en dinero determina el riesgo.
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrr@{}}\toprule Futuro & Tick & Valor & Por punto\\\midrule
+Mini S\&P 500 (ES) & 0,25 & 12,50~\$ & 50~\$\\ Mini Nasdaq (NQ) & 0,25 & 5~\$ & 20~\$\\ Mini Dow (YM) & 1 & 5~\$ & 5~\$\\\bottomrule\end{tabular}\end{center}
+
+Con el ES en 6\,000 puntos, un solo contrato mueve $6\,000\cdot50=300\,000$ \$. Una caída del $1\,\%$ cuesta 3\,000~\$.
+
+\begin{cuidado}Según los estudios de los supervisores europeos publicados por la ESMA en 2018, entre el $74\,\%$ y el $89\,\%$ de las cuentas de particulares pierde dinero con CFD. Es el punto de partida real de la operativa apalancada a corto plazo.\end{cuidado}
+
+\ap{Vela japonesa}
+En un día hay miles de transacciones. Una vela guarda cuatro de ellas, la primera (apertura $O$), la última (cierre $C$), la más alta $H$ y la más baja $L$. El cuerpo va de $O$ a $C$ y las mechas llegan hasta $H$ y $L$. Si $C>O$ la vela es alcista.
+
+\figura{s_velas}{Partes de una vela. El doji tiene apertura y cierre casi iguales, señal de que ninguna de las dos partes se ha impuesto.}
+
+Un cuerpo grande indica que una parte dominó de principio a fin. Una mecha larga indica que el precio llegó hasta allí y fue rechazado. Se trata de una pérdida de información deliberada, porque dos sesiones muy distintas por dentro pueden dar la misma vela.
+
+\propiedades{Plazo}
+\begin{center}\small\begin{tabular}{@{}ll@{}}\toprule Alta especulación & dentro del día\\ Especulación a corto plazo & menos de 1 año\\ Medio plazo & de 1 a 4 años\\ Inversión & más de 5 años\\\bottomrule\end{tabular}\end{center}
+
+Cuanto más corto es el plazo, menos pesa la rentabilidad normal del activo y más pesan los costes. En un día la rentabilidad esperada de un índice es de unas tres centésimas de punto, menos que la comisión de muchas operaciones.
+
+\conexiones Los costes y los cobros de cada activo se explican en \textit{De la economía al mercado financiero}. Conocidas las piezas de una operación, la primera pregunta es cuánto se gana en promedio al repetirla. La responde su esperanza \ver{1.2}.
+\preguntas \preg{¿Se puede ganar cuando el precio baja?}{Sí, con una posición corta. Se vende algo prestado y se recompra después más barato. La pérdida posible no tiene límite, porque el precio puede subir sin tope.}
+\end{tres}
+
+\newpage
+\tema{Esperanza de una operación}
+\definicion{La \textbf{esperanza} de una operación es la ganancia media que se obtiene al repetirla muchas veces, $E=pB-(1-p)S-c$. Reúne en un solo número con qué frecuencia se acierta, cuánto se gana, cuánto se pierde y cuánto cuesta operar.}
+\begin{tira}{5}
+\cartaf{Pérdida $S$}{Distancia de la entrada al stop.}{Se decide antes de entrar.}
+\cartaf{Ganancia $B$}{Distancia de la entrada al objetivo.}{Su cociente $R=B/S$ se llama ratio beneficio riesgo.}
+\cartaf{Acierto $p$}{Fracción de operaciones que llegan al objetivo.}{Se mide, no se supone.}
+\cartaf{Esperanza}{$E=pB-(1-p)S-c$}{Ganancia media por operación una vez pagado el coste $c$.}
+\carta{Azar $p_0$}{$p_0=\dfrac{S}{S+B}=\dfrac1{1+R}$}{Aciertos que tendría cualquiera sin saber nada.}
+\end{tira}
+\begin{tres}
+\elementos{Aciertos necesarios}
+Una estrategia gana si $pB>(1-p)S$. Dividiendo entre $S$ queda $pR>1-p$, es decir
+\[p>\frac{1}{1+R}.\]
+Con $R=1$ hay que acertar más de la mitad. Con $R=3$ basta más del $25\,\%$. Esta es la base de la gestión asimétrica, que admite fallar muchas veces a cambio de ganar mucho en cada acierto.
+
+\figura{s_barrera}{Aciertos necesarios para no perder, sin contar costes. La misma curva da los aciertos que se obtienen al azar.}
+
+\ap{Aciertos al azar}
+Parece entonces que basta con elegir un $R$ grande. El problema es que un objetivo lejano se alcanza menos veces. Se puede calcular cuántas si el precio no tiene memoria.
+
+Se toma un precio que en cada paso sube o baja una unidad con probabilidad $\frac12$. Sea $q(x)$ la probabilidad de llegar a $+B$ antes que a $-S$ partiendo de $x$. Tras un paso se está en $x+1$ o en $x-1$, así que
+\[q(x)=\tfrac12q(x+1)+\tfrac12q(x-1).\]
+Cada valor es la media de sus vecinos, y eso solo lo cumple una recta. Con $q(-S)=0$ y $q(B)=1$,
+\[q(x)=\frac{x+S}{S+B}\quad\Rightarrow\quad p_0=q(0)=\frac{S}{S+B}.\]
+Es exactamente $1/(1+R)$, los aciertos necesarios para empatar. La simulación de 40\,000 operaciones con $R=1$, 2, 3 y 5 da $50,1$, $33,3$, $25,1$ y $16,5\,\%$, frente a $50$, $33,3$, $25$ y $16,7\,\%$.
+
+\begin{idea}Elegir un buen ratio beneficio riesgo no da ventaja. Solo cambia aciertos por tamaño. La ventaja, si existe, está en acertar más de lo que corresponde a ese ratio.\end{idea}
+
+\propiedades{Efecto de los costes}
+Con coste $c$ por operación hay que superar
+\[p_{\min}=\frac{S+c}{S+B}.\]
+Si el stop está a 10 ticks, el objetivo a 20 y el coste es de 1 tick, $p_{\min}=11/30=36,7\,\%$ en lugar del $33,3\,\%$. Con el stop a 3 ticks y el objetivo a 6, el mismo coste exige un $44,4\,\%$. Los stops muy ajustados salen caros.
+
+\ap{Fuentes de ventaja}
+Hay cuatro posibilidades y cada familia de estrategias se apoya en una.
+\begin{itemize}
+\item \textbf{Persistencia}. Tras una subida es más probable otra subida. La necesitan las tendencias.
+\item \textbf{Reversión}. Tras un exceso es más probable volver. La necesitan los rebotes.
+\item \textbf{Información}. El volumen delata a quien sabe más.
+\item \textbf{Prima de riesgo}. El activo sube de media. La usa el largo plazo.
+\end{itemize}
+
+\ap{Significación estadística}
+Tras $n$ operaciones con frecuencia de aciertos $\hat p$, se compara con el azar mediante
+\[z=\frac{\hat p-p_0}{\sqrt{p_0(1-p_0)/n}} .\]
+Valores de $z$ por debajo de 2 son compatibles con la suerte.
+
+\begin{ejemplo}Con $R=2$ se aciertan 42 de 100 operaciones. El azar daría 33,3. Resulta $z=0,087/\sqrt{0,222/100}=1,8$. Es prometedor y todavía no es una prueba. Con 42 aciertos de cada 100 en 400 operaciones, $z=3,7$ sí lo sería, siempre que la regla se hubiese fijado antes de mirar los datos.\end{ejemplo}
+
+\begin{cuidado}Un historial con el $65\,\%$ de aciertos no dice nada sin conocer $R$. Si se gana 1 y se pierde 2, el azar ya acierta un $66,7\,\%$.\end{cuidado}
+
+\conexiones El número $p_0$ aparece en la última línea de todas las fichas. Calcularlo es fácil. Lo que exige cuidado es comprobar con datos si una regla lo supera, y ese es el contraste de una estrategia \ver{1.3}.
+\preguntas \preg{¿Por qué coinciden los aciertos necesarios y los del azar?}{Porque sin memoria el precio de hoy es la mejor previsión del futuro. Ninguna combinación de stop y objetivo cambia esa media, que vale cero.}
+\end{tres}
+
+\clearpage\tema{Contraste de una estrategia}
+\definicion{El \textbf{contraste} de una estrategia es la comparación entre lo que obtiene con precios reales y lo que obtendría si el precio no tuviese memoria. Se hace igual para todas, y su resultado cierra cada parte del documento.}
+\begin{center}\begin{tikzpicture}[font=\fontsize{9.4}{11.4}\selectfont,b/.style={draw=#1,line width=.7pt,rounded corners=1.2mm,fill=#1!7,align=center,inner sep=2.2mm,text width=44mm},f/.style={-{Stealth[length=2.3mm]},line width=.9pt,draw=#1}]
+\node[b=azul](a){{\inter\bfseries\color{azul}Precios reales}\\\mbox{S\&P 500 y Nasdaq, 1999-2018}\\S\&P 500 mensual desde 1871};
+\node[b=gris,below=9mm of a](a2){{\inter\bfseries\color{gris}Los mismos días barajados}\\igual volatilidad y tendencia,\\sin memoria};
+\node[b=naranja,right=12mm of a,yshift=-11mm](r){{\inter\bfseries\color{naranja}Regla escrita}\\entrada, stop $S$ y objetivo $B$,\\fijados antes de mirar};
+\node[b=petroleo,right=12mm of r](m){{\inter\bfseries\color{petroleo}Motor de operaciones}\\costes, huecos y, si hay duda,\\cuenta el stop};
+\node[b=granate,right=12mm of m](c){{\inter\bfseries\color{granate}Comparación}\\aciertos reales frente a $\frac{S}{S+B}$\\y frente al mercado barajado};
+\draw[f=azul](a.east)--(r);\draw[f=gris](a2.east)--(r);\draw[f=naranja](r)--(m);\draw[f=petroleo](m)--(c);
+\end{tikzpicture}\end{center}
+\begin{tres}
+\elementos{Objeto de la prueba}
+El análisis técnico propone reglas para comprar y vender a partir de la forma del precio. Este trabajo toma una o dos reglas de cada familia, las escribe como un programa y comprueba con datos reales si aciertan más de lo que acertaría el azar. Las reglas se explican en cada parte, y al final de ella está su prueba. La economía que hay detrás se desarrolla en \textit{De la economía al mercado financiero}.
+
+\ap{Hipótesis nula}
+Si el precio recoge la información disponible, $P_t=\E[V|\mathcal I_t]$, su cambio esperado es nulo y el proceso es una martingala. El modelo más simple con esa propiedad es el paseo aleatorio, el mismo que describe la posición de una partícula browniana. No tiene memoria, es decir, conocer el recorrido anterior no ayuda a prever el siguiente paso.
+
+Una regla de análisis técnico afirma justo lo contrario, que la forma del recorrido contiene información. La hipótesis nula de todo el trabajo es, por tanto, la ausencia de memoria.
+
+\ap{Probabilidad de referencia}
+Una operación termina cuando el precio toca el objetivo, a distancia $B$, o el stop, a distancia $S$. Es un problema de primer paso entre dos barreras absorbentes. La probabilidad $q(x)$ de llegar antes al objetivo cumple $q(x)=\frac12q(x+1)+\frac12q(x-1)$, cuya solución es lineal, y en el punto de partida vale
+\[p_0=\frac{S}{S+B}.\]
+Este número no depende de la volatilidad. Es la frecuencia de aciertos que se obtiene sin saber nada, y el listón de cada estrategia.
+
+\ap{Mercado barajado}
+Los precios reales no son un paseo aleatorio perfecto. Tienen una ligera tendencia a subir y días extremos. Para respetarlo, se toman los días reales, se ordenan al azar y se reconstruye el precio. El resultado conserva la rentabilidad total, la volatilidad y los días extremos, y solo pierde la memoria. Cada estrategia se repite en 300 historias barajadas. El valor $p$ es la fracción de ellas que lo hace tan bien como la historia real. Un $p$ de $0,01$ indica que solo una de cada cien historias sin memoria iguala el resultado.
+
+El S\&P 500 y el Nasdaq se barajan con el mismo orden, porque se mueven juntos y no cuentan como dos pruebas independientes.
+
+\propiedades{Detección de giros sin información futura}
+Los impulsos y los patrones se construyen con los giros del precio. Un máximo se da por bueno cuando el precio ha caído después dos veces su rango medio diario de 20 sesiones. La regla solo puede usarlo desde ese día, no desde el día del máximo.
+
+\begin{idea}Ningún parámetro se ha buscado para que el resultado salga bien. Se han usado los valores que se dan en cada parte y, donde no los había, uno redondo fijado de antemano.\end{idea}
+
+\conexiones La referencia $p_0$ es la de la esperanza de una operación \ver{1.2}. Antes de aplicar el método a una estrategia conviene aplicarlo a una entrada sin ninguna señal \ver{1.4}, cuyo resultado se conoce de antemano.
+\preguntas \preg{¿Un valor de $p$ alto demuestra que la regla no sirve?}{No. Indica que con estos datos no se distingue del azar. Con pocas operaciones, una ventaja pequeña pasaría desapercibida.}
+\end{tres}
+
+\clearpage\tema{Prueba 1. Entrada sin señal}
+\definicion{Una \textbf{entrada sin señal} es la que se hace en fechas fijas, sin mirar el gráfico. No es una estrategia, sino el control del método. Si la teoría es correcta, sus aciertos deben seguir la curva $1/(1+R)$.}
+\real[.6]{s1_the_account}{Aciertos al entrar cada cinco días sin ninguna señal, con objetivo $R$ veces mayor que el stop. Las barras son dos errores típicos.}
+\begin{tres}
+\elementos{Regla de entrada}
+Antes de probar estrategias conviene comprobar la referencia. Se entra cada cinco días, haya lo que haya en el gráfico, con el stop a dos rangos medios y el objetivo a $R$ veces esa distancia. Se repite comprando y vendiendo en corto.
+
+\propiedades{Frecuencia de aciertos}
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrrr@{}}\toprule $R$ & 1 & 2 & 3 & 5\\\midrule Azar $1/(1+R)$ & 50,0 & 33,3 & 25,0 & 16,7\\ Comprando (\%) & 52,8 & 38,0 & 29,9 & 22,7\\ En corto (\%) & 47,2 & 29,4 & 19,6 & 12,4\\\bottomrule\end{tabular}\end{center}
+
+Los datos siguen la curva teórica. Las compras quedan algo por encima y las ventas algo por debajo, en todos los casos. Esa separación es la subida a largo plazo de la bolsa, la prima de riesgo, que se cobra sin necesidad de señal alguna.
+
+\ap{Comparación con el mercado barajado}
+La mayor parte de esa diferencia aparece también en los mercados barajados, que conservan la subida. Con $R=2$, las compras superan al azar en $4,4$ puntos y las historias barajadas en $2,8$. Por eso a partir de aquí se dan siempre las dos comparaciones.
+
+\begin{cuidado}Un sistema que solo compra en un mercado que sube parecerá bueno con cualquier señal. La pregunta correcta es si la señal mejora lo que ya da comprar un día cualquiera.\end{cuidado}
+
+\conexiones Confirma con datos la referencia calculada en \ver{1.2} y muestra la prima de riesgo. El método queda comprobado y ya se puede aplicar a la primera familia de estrategias, que parte de la idea de tendencia \ver{2.1}.
+\preguntas \preg{¿Por qué pierde más quien vende en corto?}{Porque el mercado subió en ese periodo. La misma subida que favorece a las compras perjudica a las ventas.}
+\end{tres}
+
+%=================================================================
+\parte{2}{Tendencia y niveles}{verde}
+\tema{Tendencia}
+\definicion{Una \textbf{tendencia} es una sucesión de máximos y mínimos que avanzan en la misma dirección. La idea viene de Charles Dow, y sus seis principios son la base del análisis técnico.}
+\begin{tira}{6}
+\carta{1. Oferta y demanda}{El precio sube si domina la demanda.}{Todo movimiento viene de un desequilibrio.}
+\carta{2. El volumen confirma}{Aumenta a favor de la tendencia.}{Una subida con poco volumen es sospechosa.}
+\carta{3. Tres tendencias}{Primaria, secundaria y terciaria.}{Más de un año, de 1 a 7 meses y menos de 3 semanas.}
+\carta{4. Vigencia}{Una tendencia sigue hasta que hay señal clara de cambio.}{No se cierra una posición antes de tiempo.}
+\carta{5. Fases}{Acumulación, expansión, distribución y caída.}{Cada fase pide una actuación distinta.}
+\carta{6. Descuento de la información}{El precio recoge la información.}{Se estudia el precio y no la noticia.}
+\end{tira}
+\begin{tres}
+\elementos{Máximos y mínimos relevantes}
+El precio avanza en zigzag. Para hablar de tendencia hay que fijarse en los puntos de giro. Se llama \textbf{máximo relevante} a una vela cuyo máximo supera al de las $k$ velas anteriores y posteriores, y \textbf{mínimo relevante} a lo contrario. Con ellos,
+\begin{itemize}
+\item tendencia \textbf{alcista} si $M_2>M_1$ y $m_2>m_1$,
+\item tendencia \textbf{bajista} si $M_2<M_1$ y $m_2<m_1$,
+\item \textbf{lateral} si se tocan al menos dos veces los mismos niveles.
+\end{itemize}
+El número $k$ debe fijarse de antemano. Con $k$ pequeño aparecen muchas tendencias cortas y con $k$ grande pocas y largas. Además un máximo solo se conoce $k$ velas después de producirse, y olvidar ese retraso al estudiar gráficos antiguos hace que cualquier método parezca excelente.
+
+\ap{Escalas temporales}
+Una tendencia primaria alcista contiene caídas secundarias de varias semanas, y cada una de ellas contiene subidas de días. No hay contradicción, son escalas distintas. La regla práctica consiste en decidir la dirección en la escala mayor y buscar la entrada en la menor, siempre a favor de la primera.
+
+\ap{Giro de tendencia}
+Al final de una subida el precio marca un máximo $A$, cae hasta $B$ y vuelve a subir hasta $C$. Si $C$ no supera $A$, la demanda se ha debilitado. Hay dos formas de actuar.
+
+La \textbf{mala oscilación} vende en cuanto se pierde $B$. Se anticipa y tiene más recorrido por delante, pero solo se ha visto un fallo. La \textbf{buena oscilación} espera a que haya dos máximos y dos mínimos decrecientes, y vende al romperse el segundo mínimo. Es más segura y llega más tarde. No hay una mejor en general. Se intercambia probabilidad de acierto por recorrido, igual que al variar $R$.
+
+\ficha{Seguimiento de tendencia (alcista)}{Dos máximos y dos mínimos crecientes en el marco mayor}{Al superar el último máximo relevante}{Bajo el último mínimo relevante}{Sin objetivo fijo. Se sube el stop con cada nuevo mínimo}{Si aparece un mínimo inferior al anterior}{Esperanza cero. Muchas pérdidas pequeñas y pocas ganancias grandes}
+
+\propiedades{Persistencia}
+Una noticia no llega a todos a la vez, y los grandes compran por tramos durante semanas. Si la información entra despacio en el precio, una parte de la subida de hoy anticipa la de mañana. A eso se suma la imitación, porque una subida atrae compradores. En términos estadísticos se pide una autocorrelación positiva de las rentabilidades,
+\[\rho_1=\frac{\mathrm{cov}(r_t,\,r_{t+1})}{\mathrm{var}(r_t)}>0 .\]
+
+\ap{Límites de la persistencia}
+Si muchos detectan la misma tendencia, la compran antes y el recorrido se agota. En datos diarios de índices $\rho_1$ es muy cercana a cero. Donde se ha encontrado más persistencia es en plazos de varios meses, y aun así con caídas bruscas en los giros.
+
+\begin{cuidado}«El precio lo descuenta todo» y «el gráfico permite anticipar el precio» se contradicen. Si todo estuviera ya en el precio, su historia no ayudaría a predecirlo. El análisis técnico necesita que la información se incorpore de forma incompleta o lenta.\end{cuidado}
+
+\begin{idea}Una estrategia de tendencia pierde poco muchas veces y gana mucho pocas. Su resultado depende de unas pocas operaciones, y dejar de tomar una de ellas puede arruinar el año.\end{idea}
+
+\conexiones Seguir una tendencia usa la primera de las fuentes de ventaja \ver{1.2}. Una tendencia nace, crece y termina, y cada uno de esos momentos tiene rasgos propios. Son las fases de mercado \ver{2.2}.
+\preguntas \preg{¿Puede haber tendencia alcista y bajista a la vez?}{Sí, en escalas distintas. Una caída de tres semanas cabe dentro de una subida de tres años.}
+\end{tres}
+
+\newpage
+\tema{Fase de mercado}
+\definicion{Una \textbf{fase de mercado} es cada una de las etapas por las que pasa un precio entre un mínimo importante y el siguiente. Se distinguen por quién compra y quién vende en cada momento.}
+\figancha[0.82]{s_fases}{Recorrido típico de un ciclo completo. Las cuatro fases clásicas son acumulación, expansión, distribución y pánico. El tramo final de la subida, en el que entra el público, se separa porque exige más prudencia.}
+\begin{tres}
+\elementos{Acumulación}
+Tras una caída larga hay pesimismo y el precio se mueve de lado. Un operador con mucho capital quiere comprar, y si lo hiciese de golpe subiría el precio contra sí mismo. Compra por tramos lo que venden quienes se rinden. De vez en cuando deja caer el precio para comprobar si queda oferta. Si nadie vende, el camino está libre.
+
+\ap{Expansión}
+El precio sale del rango por arriba. Las noticias todavía no son buenas, pero ya no quedan vendedores con prisa. Suele ser la fase más larga y la que ofrece mejor relación entre ganancia y riesgo, porque el stop puede colocarse bajo el rango recién abandonado.
+
+\ap{Entrada del público}
+El empleo y los beneficios son buenos, la subida aparece en las noticias y compra quien no había comprado nunca. Los grandes empiezan a vender a esa demanda. El precio puede acelerar y las subidas se vuelven más verticales.
+
+\ap{Distribución}
+De nuevo un rango, ahora en la parte alta y con euforia. Vender una posición enorme exige compradores, y solo los hay cuando todos están convencidos de que seguirá subiendo.
+
+\ap{Pánico}
+Al perderse el rango se activan los stops, y las ventas de unos provocan las de otros. Los fondos que necesitan liquidez venden a cualquier precio. Es el salto al equilibrio malo del juego de coordinación. Cuando ya no queda nadie por vender, empieza otra acumulación.
+
+\begin{ejemplo}Jesse Livermore contaba que compró 120\,000 balas de algodón cuando todos vendían. No podía deshacerse de ellas sin hundir el precio, hasta que un periódico publicó que había acaparado el mercado. La noticia atrajo una multitud de compradores y vendió todo en diez minutos. Ilustra que lo difícil para un operador grande es encontrar contrapartida.\end{ejemplo}
+
+\ficha{Entrada en expansión}{Rango de semanas tras una caída larga, con volumen decreciente en los mínimos}{Al cerrar por encima del rango con volumen creciente, o en el retroceso posterior}{Dentro del rango, bajo su punto medio}{Altura $H$ del rango, y después seguimiento}{Si el precio vuelve a cerrar dentro del rango}{$p_0=\frac{H/2}{H/2+H}=33\,\%$}
+
+\propiedades{Observación en tiempo real}
+Las fases son claras cuando ya han pasado. Durante su desarrollo, un rango después de una caída puede ser acumulación o una pausa antes de seguir cayendo. Lo que se observa a tiempo es más modesto.
+\begin{itemize}
+\item La duración del rango en velas.
+\item La posición del volumen dentro de él. En una acumulación debería ser mayor en las subidas que en las bajadas.
+\item La dirección de la rotura.
+\end{itemize}
+
+\begin{idea}La regla «ser temeroso cuando otros son codiciosos y codicioso cuando otros son temerosos» es una apuesta por la reversión. Funciona a favor de quien puede esperar años y es peligrosa con apalancamiento, porque el miedo de los demás puede durar más que la cuenta.\end{idea}
+
+\begin{cuidado}«Ningún movimiento del mercado es aleatorio» no es comprobable tal como se enuncia. Que cada operación tenga una causa es compatible con que la suma de miles de causas independientes sea imprevisible. Una moneda también obedece a la mecánica.\end{cuidado}
+
+\conexiones La expansión es una tendencia alcista \ver{2.1}, y la acumulación y la distribución son rangos. Los bordes de esos rangos son los precios en los que se decide si la fase termina, y se llaman soportes y resistencias \ver{2.3}.
+\preguntas \preg{¿Todas las subidas pasan por las cinco etapas?}{No. Es un esquema de referencia. Algunas tendencias empiezan sin acumulación visible y otras terminan sin pánico.}
+\end{tres}
+
+\newpage
+\tema{Soporte y resistencia}
+\definicion{Un \textbf{soporte} es una zona de precios en la que la demanda ha frenado antes una caída. Una \textbf{resistencia} es una zona en la que la oferta ha frenado una subida. A los dos se les llama niveles.}
+\figancha[0.86]{s_niveles}{De izquierda a derecha, importancia de un nivel según los toques, cambio de papel tras la rotura, perforación falsa y proyección de la altura de un rango.}
+\begin{tres}
+\elementos{Origen de un nivel}
+Los niveles son zonas y no precios exactos. Hay tres razones económicas para que existan.
+\begin{itemize}
+\item \textbf{Órdenes acumuladas}. Quien dejó de comprar a 50 y vio subir el precio coloca su orden en 50.
+\item \textbf{Precio de compra como referencia}. Quien compró a 60 y perdió quiere salir sin pérdida cuando vuelva a 60.
+\item \textbf{Coordinación}. Si muchos miran el mismo nivel, todos actúan allí.
+\end{itemize}
+
+\ap{Grado}
+Un solo pico es de grado menor y se rompe con facilidad. Dos toques forman un nivel medio y tres o más uno mayor. Pesan además el marco temporal, el volumen negociado y lo reciente que sea. Los niveles que se vigilan en primer lugar son el máximo y el mínimo anual, mensual, semanal y del día anterior, y las zonas de valor de la sesión previa.
+
+\propiedades{Cambio de papel}
+Al romperse una resistencia en 60, quienes vendieron en corto allí tienen pérdidas y quieren recomprar en 60. Quienes no compraron esperan otra oportunidad en 60. Ambos grupos generan demanda en el antiguo techo, y la resistencia pasa a ser soporte. El retroceso hasta el nivel roto se llama \textit{pullback} y debería producirse con poco volumen.
+
+\ficha{Rebote en soporte}{Nivel de dos o más toques, a favor de la tendencia mayor}{Al cerrar una vela de rechazo sobre el nivel}{Bajo la mecha de esa vela}{La resistencia siguiente}{Si una vela cierra por debajo del nivel}{$S/(S+B)$. Con $R=3$, un 25~\%}
+
+\ficha{Rotura con retroceso}{Nivel mayor roto con cuerpo grande y volumen superior a la media}{En el retroceso al nivel, cuando el precio vuelve a avanzar}{Al otro lado del nivel}{El nivel siguiente o la altura $H$ del rango}{Si el cuerpo de una vela vuelve al otro lado}{Con stop a $H/3$ y objetivo $H$, un 25~\%}
+
+\ap{Rotura}
+Lo que cuenta es dónde \textit{cierra} la vela y no hasta dónde llega la mecha. Una regla habitual pide que el cierre supere el nivel en un $3\,\%$. Un porcentaje fijo no sirve para todo, porque un $3\,\%$ es un movimiento enorme en una divisa y una mañana normal en una criptomoneda. Es mejor medirlo en unidades de volatilidad, por ejemplo medio rango medio diario.
+
+\ap{Falsa rotura}
+Debajo de un soporte se acumulan stops de venta. Quien necesita comprar mucho tiene allí la contrapartida que busca. El precio perfora el nivel, salta la cadena de ventas, el operador grande las absorbe y el precio vuelve a subir. En el gráfico queda una mecha larga con volumen alto y un cierre por encima del nivel.
+
+\ficha{Falsa rotura}{Soporte mayor evidente, movimiento previo extendido}{Al volver a cerrar por encima del nivel perforado}{Bajo el mínimo de la perforación}{La parte alta del rango}{Si se vuelve a perder el nivel con volumen}{Con stop a $H/3$ y objetivo $H$, un 25~\%}
+
+\begin{cuidado}Cuantos más toques recibe un nivel, más importante se considera. También es cierto que cada toque consume parte de las órdenes que lo defendían. Las dos ideas llevan a conclusiones opuestas, y solo contar casos permite decidir cuál pesa más en cada mercado.\end{cuidado}
+
+\conexiones El rebote en un nivel supone reversión, y su rotura, persistencia \ver{1.2}. Un nivel es horizontal. Cuando los mínimos suben de forma regular, la referencia también sube, y se dibuja con una línea de tendencia \ver{2.4}.
+\preguntas \preg{¿Con cuánta precisión se dibuja un nivel?}{Como una banda de anchura parecida a medio rango medio diario. Un precio exacto da una idea falsa de precisión.}
+\end{tres}
+
+\newpage
+\tema{Línea de tendencia}
+\definicion{Una \textbf{línea de tendencia} es la recta que une los mínimos de una subida o los máximos de una bajada. Es un soporte o una resistencia que cambia con el tiempo.}
+\figancha[0.78]{s_lineas}{Línea trazada con dos mínimos y validada por el tercero. Aceleración sobre la línea principal. Operativa dentro de un canal y proyección de su anchura al romperse.}
+\begin{tres}
+\elementos{Trazado y validación}
+Si los dos primeros mínimos son $(t_1,\,m_1)$ y $(t_2,\,m_2)$, la línea es
+\[\ell(t)=m_1+\frac{m_2-m_1}{t_2-t_1}\,(t-t_1).\]
+Dos puntos siempre definen una recta, así que los dos primeros toques no prueban nada. El tercero es la primera ocasión en que la línea acierta algo que no se usó para trazarla, y por eso se dice que la valida.
+
+Su pendiente mide la velocidad de la subida. A diferencia de un soporte horizontal, da un precio concreto en cada momento, lo que permite un stop más ajustado.
+
+\ficha{Tercer toque}{Línea con dos toques, a favor de la tendencia mayor}{Al rebotar en el tercer toque}{Al otro lado de la línea, bajo la mecha}{El último máximo o la parte alta del canal}{Si una vela cierra al otro lado}{Con $R=3$, un 25~\%}
+
+\ap{Canal}
+Si los máximos también se alinean, una paralela a la línea de tendencia forma un canal de anchura $H$. Dentro de él se compra abajo y se vende arriba. En un canal alcista conviene limitarse a las compras, porque las ventas van contra la dirección de fondo y su recorrido es menor.
+
+\ficha{Rebote dentro del canal}{Canal con al menos dos toques por lado}{En el tercer toque del borde}{Fuera del canal, a $H/4$}{El borde contrario, a distancia $H$}{Si cierra fuera del canal}{$\frac{H/4}{H/4+H}=20\,\%$}
+
+\ficha{Rotura del canal}{El precio no llega al borde superior, señal de debilidad}{Al cerrar fuera por el lado contrario a la tendencia}{Dentro del canal, a $H/2$}{La anchura $H$ medida desde el punto de rotura}{Si vuelve a cerrar dentro}{$\frac{H/2}{H/2+H}=33\,\%$}
+
+\propiedades{Aceleración y redibujado}
+Si el precio se aleja y forma mínimos más empinados, se traza una segunda línea con los dos últimos. Es menos fiable, y al romperse lo habitual es volver a la principal, que sigue vigente. 
+
+Una línea rota tampoco significa siempre el final. El precio puede hacer una corrección más profunda y seguir. Cuando supera el máximo anterior se redibuja la línea con el nuevo mínimo.
+
+\begin{cuidado}Redibujar tiene un peligro. Si cada línea que falla se sustituye por otra, el método nunca se equivoca y tampoco predice nada. Al estudiarlo hay que contar como fallo cada línea rota.\end{cuidado}
+
+\ap{Debilidad dentro del canal}
+En un canal alcista el precio rebota abajo y se queda a mitad de camino. La demanda ya no alcanza. Muchas roturas van precedidas de este aviso, aunque también hay muchos avisos sin rotura.
+
+\ap{Escala del gráfico}
+Una recta en escala normal supone que el precio sube los mismos \textit{euros} al día. En escala logarítmica supone que sube el mismo \textit{porcentaje}. En un gráfico de años la diferencia es grande, y conviene la logarítmica, porque el capital crece en porcentaje.
+
+\begin{idea}Un canal es un modelo con dos piezas, una tendencia y una oscilación acotada a su alrededor. Operar en los bordes supone que la oscilación vuelve al centro. Operar la rotura supone que el modelo ha dejado de valer.\end{idea}
+
+\conexiones Une la definición de tendencia \ver{2.1} con la de nivel \ver{2.3}. Con ella se completan las reglas de esta parte, y dos de ellas, la tendencia de Dow y la falsa rotura, se comprueban ahora con datos \ver{2.5}.
+\preguntas \preg{¿Se trazan las líneas con los cierres o con las mechas?}{Se usan las dos formas. Lo importante es elegir una antes de empezar y mantenerla en todos los casos.}
+\end{tres}
+
+\clearpage\tema{Prueba 2. Tendencia de Dow y falsa rotura}
+\definicion{Esta \textbf{prueba} aplica el contraste a una regla de persistencia y a otra de reversión. Se han elegido porque hacen apuestas opuestas sobre lo que ocurre cuando el precio llega a un nivel.}
+\real{s2_trend_and_levels}{Un caso real de cada estrategia, elegido entre los que salieron bien para mostrar la regla, y posición del resultado completo (azul) entre 300 historias barajadas (gris).}
+\begin{tres}
+\elementos{Reglas probadas}
+\prueba{2A. Seguimiento de tendencia de Dow}{Regla & Dos máximos y dos mínimos crecientes. Compra al superar el último máximo, stop en el último mínimo y objetivo a la misma distancia\\ Casos & 241\\ Aciertos & 61,4 \%, por azar 60,1 \%\\ Barajado & $p=0,34$\\}
+
+\prueba{2B. Falsa rotura}{Regla & El precio perfora un mínimo anterior y cierra por encima. Compra al día siguiente, stop en el mínimo del día y objetivo en el último máximo\\ Casos & 287\\ Aciertos & 19,2 \%, por azar 18,5 \%\\ Barajado & $p=0,61$\\}
+
+\propiedades{Aciertos al azar de la regla 2A}
+Los aciertos por azar pasan del $50\,\%$ porque muchas veces el precio ya ha superado el máximo cuando se confirma el último mínimo. Se entra más tarde, más cerca del objetivo y más lejos del stop.
+
+\ap{Comparación con el azar}
+Las dos reglas hacen apuestas opuestas. La primera necesita que el precio siga y la segunda que vuelva. Ninguna se separa del azar. Las mismas figuras aparecen en los mercados barajados y terminan igual de bien.
+
+\begin{idea}Los ejemplos de la figura son reales y convincentes. También los hay en un mercado sin memoria. Un gráfico bonito no distingue un caso del otro, y el recuento sí.\end{idea}
+
+\conexiones Se ha seguido el método de \ver{1.3} con las reglas de \ver{2.1} y \ver{2.3}. En las dos se compra en un punto de giro, sin decir cuánto debería avanzar el precio después. Los impulsos \ver{3.1} añaden una medida del recorrido.
+\preguntas \preg{¿Por qué se eligen casos que salieron bien para la figura?}{Para que se vea la regla completa, desde la entrada hasta el objetivo. La conclusión no sale de ellos, sino del recuento de todos.}
+\end{tres}
+
+%=================================================================
+\parte{3}{Impulsos y Fibonacci}{naranja}
+\tema{Impulso}
+\definicion{Un \textbf{impulso} es cada tramo del precio a favor de la tendencia, limitado por dos retrocesos. Se caracteriza por su origen $O$, su final $F$ y su altura $h=F-O$.}
+\figancha[0.8]{s_impulsos}{$O_k$ es el origen y $F_k$ el final del impulso $k$. El segundo suele alcanzar al menos la altura $h$ del primero medida desde $O_2$. Una estructura completa puede ser el primer impulso de otra mayor, con altura $h'$.}
+\begin{tres}
+\elementos{Estructura de avance y retroceso}
+El precio no avanza en línea recta. Quien compró pronto recoge ganancias, el precio retrocede, y otros aprovechan para entrar. El modelo afirma que hay dos impulsos seguros y un tercero posible, y que después llega una corrección profunda o un giro.
+
+\ap{Primer impulso}
+Es el que menos se conoce. Nace en una zona de acumulación, en un nivel importante o en un patrón de giro. No se puede anticipar su tamaño, pero una vez terminado da la medida $h=F_1-O_1$ que se usa para el resto.
+
+\ap{Segundo impulso}
+Empieza en $O_2$, al final del retroceso, y se confirma cuando el precio supera $F_1$. Solo entonces hay dos máximos y dos mínimos crecientes, es decir, una tendencia. Su objetivo mínimo es
+\[T_2=O_2+h .\]
+Se considera el más seguro y el más rentable de los tres. Si no llega a $T_2$, la tendencia es débil.
+
+\ficha{Segundo impulso}{Primer impulso claro y retroceso con volumen decreciente}{Al superar $F_1$}{Bajo $O_2$}{$O_2+h$}{Si pierde $O_2$}{$p_0=d$, la fracción retrocedida}
+
+\ap{Tercer impulso}
+Puede ser igual, mayor o menor que el primero, y nunca se sabe de antemano. Durante él suelen formarse patrones de giro, porque los grandes aprovechan para vender. Su proyección $O_3+h$ sirve como referencia, con una posición menor o solo para gestionar lo que ya se tiene.
+
+\propiedades{Aciertos al azar del segundo impulso}
+La regla se puede evaluar con exactitud. Sea $d$ la fracción de $h$ que se ha retrocedido, $F_1-O_2=d\,h$. Al entrar en $F_1$, el stop en $O_2$ está a distancia $S=d\,h$ y el objetivo a
+\[B=(O_2+h)-F_1=(1-d)\,h .\]
+La probabilidad de llegar antes al objetivo en un paseo aleatorio es
+\[p_0=\frac{S}{S+B}=\frac{d\,h}{d\,h+(1-d)h}=d .\]
+Tras un retroceso del $38,2\,\%$ se acertaría un $38,2\,\%$ de las veces, y tras uno del $61,8\,\%$ un $61,8\,\%$. Se suele decir que el segundo impulso iguala al primero en un $85\,\%$ de los casos. Si se confirmase con datos, sería una ventaja muy grande frente al azar.
+
+\ap{Estructuras anidadas}
+Tras el tercer impulso llega un retroceso profundo. Si después se supera $F_3$, el movimiento no había terminado. Los tres impulsos pasan a contarse como uno solo, de altura $h'=F_3-O_1$, y se proyecta desde el nuevo mínimo,
+\[T_2'=O_2'+h' .\]
+Es la misma regla en una escala mayor. Que las formas se repitan en todas las escalas se llama \textbf{autosimilitud}, y en los precios se cumple solo de forma aproximada.
+
+
+\begin{cuidado}Si tras tres impulsos el precio sigue, se vuelve a contar. Con esa libertad ningún gráfico contradice nunca la regla de los tres impulsos, y una regla que no puede fallar no predice. Para comprobarla hay que fijar antes cómo se detecta cada giro y no permitir recuentos.\end{cuidado}
+
+\begin{ejemplo}Una acción sube de 40 a 50 ($h=10$) y retrocede a 45 ($d=0,5$). Se compra al superar 50, con stop en 45 y objetivo en 55. Se arriesga 5 para ganar 5 y el azar acierta la mitad. Si de verdad se acertase un $85\,\%$, la ganancia media sería $0,85\cdot5-0,15\cdot5=3,5$~€ por acción y operación.\end{ejemplo}
+
+\conexiones Los impulsos son los tramos que forman una tendencia \ver{2.1}, medidos. El resultado $p_0=d$ muestra que lo decisivo es la fracción retrocedida, y los niveles de Fibonacci \ver{3.2} proponen valores concretos para ella.
+\preguntas \preg{¿Y si el retroceso baja del origen?}{Entonces $d>1$, el mínimo ya no es creciente y no hay segundo impulso. La estructura queda anulada.}
+\end{tres}
+
+\newpage
+\tema{Retroceso de Fibonacci}
+\definicion{Un \textbf{retroceso de Fibonacci} es una fracción concreta de un impulso, obtenida del número áureo, en la que se espera que termine la corrección. Los niveles principales son el $38,2$ y el $61,8\,\%$.}
+\begin{tira}{5}
+\cartaf{23,6~\%}{$\varphi^{-3}$}{Retroceso débil. Se rompe con facilidad.}
+\cartaf{38,2~\%}{$\varphi^{-2}$}{Importante. Propio de tendencias fuertes.}
+\cartaf{50~\%}{No procede de Fibonacci.}{Punto medio, importancia intermedia.}
+\cartaf{61,8~\%}{$\varphi^{-1}$}{Importante. Última zona de entrada cómoda.}
+\carta{76,4~\%}{$1-\varphi^{-3}$}{Última barrera. Más allá se espera un retorno al origen.}
+\end{tira}
+\begin{tres}
+\elementos{Número áureo}
+La sucesión de Fibonacci se forma sumando los dos términos anteriores, 1, 1, 2, 3, 5, 8, 13, 21, 34, etc. Se busca hacia dónde tiende el cociente de dos términos seguidos. Se divide $a_{n+1}=a_n+a_{n-1}$ entre $a_n$ y se llama $\varphi$ al límite,
+\[\varphi=1+\frac1\varphi\ \Rightarrow\ \varphi^2-\varphi-1=0 ,\]\[\varphi=\frac{1+\sqrt5}{2}=1,618 .\]
+Es el número áureo. Dividir un término entre el siguiente da $1/\varphi=0,618$. Entre el que está dos lugares después, $1/\varphi^2=0,382$. Entre el que está tres después, $1/\varphi^3=0,236$. El nivel $76,4\,\%$ es el complementario de este último.
+
+Una propiedad útil es $1/\varphi+1/\varphi^2=1$, es decir, $0,618+0,382=1$. Los dos niveles importantes son simétricos respecto al $50\,\%$.
+
+\figura{s_retro}{Retroceso de un impulso alcista. Se mide en porcentaje desde el final, que es el $0\,\%$, hasta el origen, que es el $100\,\%$.}
+
+\ap{Medida del retroceso}
+Para un impulso de $O$ a $F$, el nivel de retroceso $d$ está en
+\[P_d=F-d\,(F-O).\]
+En un impulso de 100 a 120, los niveles del $38,2$, $50$ y $61,8\,\%$ son $112,36$, $110$ y $107,64$.
+
+\ap{Nivel del 76,4~\%}
+Si el precio devuelve más de tres cuartas partes del impulso, este ha quedado prácticamente anulado. No se puede hablar de retroceso ni todavía de giro. Se trata como un rango entre el origen y el final, y se espera a que rompa por uno de los dos lados.
+
+\propiedades{Zona de entrada}
+El retroceso responde a la pregunta de dónde puede empezar el segundo impulso. Se espera a que el precio llegue a uno de los niveles importantes y muestre rechazo, con una mecha, un patrón pequeño de giro y volumen decreciente en la bajada. El nivel gana valor si coincide con un soporte anterior, una línea de tendencia o una media móvil. A la coincidencia de varias señales se la llama \textbf{confluencia}.
+
+Tras una estructura completa de dos o tres impulsos se mide el retroceso de toda ella, desde el origen del primero hasta el final del último.
+
+\ficha{Entrada en retroceso}{Tendencia en el marco mayor e impulso terminado}{Vela de rechazo en el $38,2$ o el $61,8\,\%$}{Bajo el nivel siguiente}{$O_2+h$, igualar el impulso anterior}{Si cierra por debajo del $76,4\,\%$}{Con stop en el origen y $d=0,618$, un 28~\%}
+
+El último dato se calcula igual que antes. Entrando en $O_2$, el stop en el origen dista $(1-d)h$ y el objetivo $h$, luego $p_0=(1-d)/(2-d)$.
+
+\ap{Perforación de un nivel}
+Una mecha puede pasar del nivel sin invalidarlo. Cuenta el cierre del cuerpo, igual que en los soportes.
+
+\begin{cuidado}No existe una razón física ni económica por la que un precio deba detenerse en una potencia del número áureo. Hay cinco niveles entre el 23,6 y el 76,4, separados por unos 13 puntos de media, y con una tolerancia de $\pm3$ puntos cubren cerca de la mitad del intervalo. Que un retroceso termine «cerca de un Fibonacci» ocurre a menudo por casualidad.\end{cuidado}
+
+\ap{Efecto de coordinación}
+El motivo más razonable para que funcionen es que mucha gente los mira. Si bastantes operadores colocan sus compras en el $61,8\,\%$, habrá demanda en el $61,8\,\%$. Es un equilibrio de Nash que podría haberse formado alrededor de cualquier otro número. Si esa es la causa, el efecto será mayor en activos muy seguidos y en marcos temporales populares.
+
+\begin{idea}La comprobación honesta consiste en comparar los niveles de Fibonacci con niveles elegidos al azar, por ejemplo 30, 45 y 70~\%. Solo si los primeros frenan el precio más que los segundos hay algo especial en ellos.\end{idea}
+
+\conexiones Da valores concretos a la fracción $d$ del impulso \ver{3.1}. La misma regla se puede prolongar más allá del final del impulso para fijar objetivos, y así se construye el sistema Fibo impulso \ver{3.3}.
+\preguntas \preg{¿Qué nivel se usa si el precio está entre dos?}{Se espera a que toque uno y lo rechace. Entrar entre niveles deja el stop sin una referencia clara.}
+\end{tres}
+
+\newpage
+\tema{Sistema Fibo impulso}
+\definicion{El \textbf{sistema Fibo impulso} es una estrategia que usa la regla de Fibonacci para proyectar un movimiento completo a partir de su primer impulso. Fija a la vez la entrada, el stop y los objetivos.}
+\begin{tira}{5}
+\cartaf{1. Fin de tendencia}{Rotura de la línea de tendencia y patrón de giro.}{Marca el origen $O$, nivel $100\,\%$.}
+\cartaf{2. Primer impulso}{Termina en $F_1$, a altura $h$.}{Se hace coincidir con el $61,8\,\%$.}
+\cartaf{3. Entrada}{Retroceso al $38,2$ o al $61,8\,\%$ de $h$, con poco volumen.}{Compra cuando vuelve a avanzar.}
+\cartaf{4. Objetivos}{$38,2\,\%$, después $23,6$ y $0\,\%$.}{$1,618\,h$, $2\,h$ y $2,618\,h$ sobre el origen.}
+\carta{5. Gestión}{Stop a un quinto del recorrido.}{Se cierra la mitad en el primer objetivo y se deja correr el resto.}
+\end{tira}
+\begin{tres}
+\elementos{Regla sobre la estructura completa}
+Se coloca el $100\,\%$ en el origen y se estira la regla hasta que el $61,8\,\%$ coincida con el final del primer impulso. Los demás niveles caen por encima y señalan dónde suelen terminar el segundo y el tercero.
+
+\ap{Altura de los objetivos}
+Sea $A$ la altura total de la regla. El primer impulso ocupa desde el $100$ hasta el $61,8\,\%$, es decir, un $38,2\,\%$ del total. Por tanto
+\[h=0,382\,A\ \Rightarrow\ A=\frac{h}{0,382}=2,618\,h=\varphi^2h .\]
+Un nivel $x$ está a altura $(1-x)A$, y resulta
+\begin{center}\small\begin{tabular}{@{}lll@{}}\toprule Nivel & Altura & Significado\\\midrule
+$61,8\,\%$ & $h$ & final del primer impulso\\ $38,2\,\%$ & $0,618\cdot2,618\,h=1,618\,h$ & primer objetivo\\ $23,6\,\%$ & $0,764\cdot2,618\,h=2\,h$ & segundo objetivo\\ $0\,\%$ & $2,618\,h$ & cierre de la estructura\\\bottomrule\end{tabular}\end{center}
+El movimiento completo mide, por tanto, entre 2 y $2,6$ veces el primer impulso.
+
+\figura[0.66]{s_fibo}{Regla colocada sobre el primer impulso y entrada en el retroceso del $61,8\,\%$. A la derecha, las alturas en unidades de $h$.}
+
+\propiedades{Equivalencia con el segundo impulso}
+Si el retroceso es del $38,2\,\%$, el segundo impulso empieza en $O_2=0,618\,h$. Igualar al primero lleva a $0,618\,h+h=1,618\,h$, que es justo el primer objetivo. Las dos reglas son la misma cuando $d=0,382$. Si el retroceso es del $61,8\,\%$, el objetivo exige un segundo impulso de $1,618\,h-0,382\,h=1,236\,h$, algo mayor que el primero.
+
+\ficha{Fibo impulso}{Giro confirmado, primer impulso y retroceso con volumen decreciente}{En el $38,2$ o el $61,8\,\%$, al volver a avanzar}{A $B/5$ de la entrada, o justo bajo el nivel}{$1,618\,h$ y después la zona de $2\,h$ a $2,618\,h$}{Si el retroceso pasa del $76,4\,\%$}{Con stop en $B/5$, $p_0=1/6=16,7\,\%$}
+
+\ap{Stop a un quinto}
+Se mide la distancia $B$ de la entrada al objetivo y se arriesga $B/5$. Entonces $R=5$ y basta acertar más del $16,7\,\%$. El precio de ese ratio es que el stop queda muy cerca. Con $d=0,382$ se tiene $B=h$ y el stop está a $0,2\,h$, por debajo del nivel del $50\,\%$. Un retroceso algo más profundo, perfectamente normal, expulsa de una operación que después puede funcionar.
+
+\ap{Stop móvil}
+Una vez dentro, se coloca otra regla con el $0\,\%$ en el stop y el $100\,\%$ en el precio más alto alcanzado, y se sube el stop hasta el $50\,\%$. Si se entró en $P_e$ con pérdida posible $S$ y el precio llega a $P_{\max}$, el stop nuevo es
+\[s=\tfrac12\big[(P_e-S)+P_{\max}\big].\]
+La posición deja de tener pérdida cuando $P_{\max}=P_e+S$, es decir, cuando ha avanzado lo mismo que se arriesgaba.
+
+\ap{Cierre parcial}
+Cerrar la mitad en el primer objetivo asegura una ganancia y reduce la variabilidad. También recorta las operaciones que más ganan. En un precio sin memoria no cambia la esperanza, que sigue siendo cero. Su utilidad es hacer más llevadera la estrategia.
+
+\begin{ejemplo}Impulso de 100 a 110, $h=10$. Retrocede el $61,8\,\%$ hasta $103,8$. El primer objetivo es $116,2$, a $12,4$ puntos. El stop va a $12,4/5=2,5$, en $101,3$. Se arriesgan $2,5$ para ganar $12,4$. Hay que acertar más de una de cada seis veces, sin contar costes.\end{ejemplo}
+
+\conexiones Reúne el segundo impulso \ver{3.1} y los niveles de entrada \ver{3.2} en una sola regla. Las dos afirmaciones de esta parte tienen un azar bien definido, $d$ y $1/6$, y se comprueban a continuación \ver{3.4}.
+\preguntas \preg{¿Dónde se coloca el $100\,\%$ si el origen no está claro?}{En el mínimo del patrón de giro. Si hay dos candidatos la regla no está bien definida, y conviene no operar.}
+\end{tres}
+
+\clearpage\tema{Prueba 3. Segundo impulso y Fibo impulso}
+\definicion{Esta \textbf{prueba} comprueba la afirmación más concreta del documento, que el segundo impulso iguala al primero en el $85\,\%$ de los casos, y el sistema que se construye a partir de ella.}
+\real[.86]{s3_impulses}{Izquierda, un segundo impulso real. Centro, aciertos según lo esperado por azar, con la diagonal que marca «no aporta nada». Derecha, el sistema Fibo entre las historias barajadas.}
+\begin{tres}
+\elementos{Reglas probadas}
+\prueba{3A. Segundo impulso igual al primero}{Regla & Compra al superar $F_1$, stop en $O_2$ y objetivo $O_2+h$\\ Casos & 303\\ Aciertos & 61,4 \%, por azar 61,2 \%\\ Barajado & $p=0,27$\\}
+
+\prueba{3B. Fibo impulso}{Regla & Retroceso entre 38,2 y 76,4 \%. Compra al girar, stop a un quinto y objetivo en $1,618\,h$\\ Casos & 252\\ Aciertos & 21,8 \%, por azar 17,2 \%\\ Barajado & $p=0,11$ en aciertos y $0,04$ en ganancia\\}
+
+\propiedades{Resultado del segundo impulso}
+Se suele afirmar que el segundo impulso alcanza al primero un $85\,\%$ de las veces. Se observa un $61,4\,\%$, con un margen de $5,6$ puntos, así que el $85\,\%$ queda descartado con estos datos. Los cinco grupos caen sobre la diagonal $p_0=S/(S+B)$. Con giros más pequeños o más grandes el acierto va del $57,9$ al $63,8\,\%$, y el azar del $57,9$ al $60,9\,\%$.
+
+\ap{Resultado del sistema Fibo}
+Es el mejor resultado de los patrones y no basta. Entre diez reglas inútiles es normal que alguna llegue a $p=0,04$. Merece una prueba con otros mercados.
+
+\begin{cuidado}El $85\,\%$ sí aparece en la figura, en el grupo de la derecha. Son los casos en que el precio estaba ya casi en el objetivo al entrar. El azar también acierta allí un $87\,\%$, y se gana muy poco en cada uno.\end{cuidado}
+
+\conexiones Confirma con precios reales la fórmula $p_0=d$ \ver{3.1}. Los impulsos describen el avance de una tendencia. Falta estudiar las figuras que aparecen cuando termina o se detiene, que son los patrones de precio \ver{4.1}.
+\preguntas \preg{¿Qué haría falta para detectar una ventaja de tres puntos?}{Más de mil operaciones, porque el margen de error es de unos $100/\sqrt n$ puntos. Con dos índices no se alcanzan, y habría que añadir otros mercados.}
+\end{tres}
+
+%=================================================================
+\parte{4}{Patrones de precio}{granate}
+\tema{Patrón de cambio de tendencia}
+\definicion{Un \textbf{patrón de cambio de tendencia} es una figura del precio que se forma mientras una parte del mercado se agota y la contraria toma el control. Los de suelo tienen forma de W y los de techo, de M.}
+\figancha[0.8]{s_w}{Patrones de suelo. $H$ es la altura entre el mínimo y la línea clavicular, que une los máximos intermedios.}
+\figancha[0.8]{s_m}{Patrones de techo, simétricos de los anteriores.}
+\begin{tres}
+\elementos{Formas en W, en M y hombros}
+Un suelo tiene tres etapas, una caída que se frena, un segundo intento de caer y la rotura del máximo intermedio, la \textbf{línea clavicular}. El segundo intento es una prueba de la oferta. Si quedan vendedores el precio pierde el mínimo y no hay patrón. Si no quedan, el precio sube.
+
+\textbf{W1}. Mínimos iguales. Es el doble suelo clásico y el más fácil de ver.
+
+\textbf{W2}. El segundo mínimo perfora al primero. Atrae ventas y hace saltar stops, que el comprador grande aprovecha. Es difícil de operar porque parece que la caída continúa.
+
+\textbf{W3}. El segundo mínimo queda por encima. La oferta ni siquiera alcanza el nivel anterior. Se considera el más fiable.
+
+\textbf{HCH invertido}. Contiene un W2 seguido de un W3. Tarda más en formarse y mueve más volumen.
+
+En los techos \textbf{M1}, \textbf{M2}, \textbf{M3} y \textbf{HCH} se cambia oferta por demanda y mínimo por máximo.
+
+\ficha{Rotura de W o de HCH invertido}{Al final de una caída de dos o tres impulsos}{Cierre por encima de la clavicular con más volumen, o retroceso a ella}{Bajo el último mínimo}{Altura $H$ sobre la clavicular}{Si vuelve a cerrar por debajo}{W1 $50\,\%$. En W3 con stop a $0,6H$, $37,5\,\%$}
+
+\propiedades{Proyección de la altura}
+Se espera que tras la rotura el precio recorra al menos $H$. Es la regla de los impulsos con otro nombre. La subida del mínimo a la clavicular es el primer impulso, y repetirla da el objetivo.
+
+\ap{Ubicación}
+El mismo dibujo en mitad de una tendencia suele ser una pausa. Para considerarlo un giro debe aparecer tras un movimiento extendido, en un nivel importante y con tiempo suficiente. Cambiar de manos una posición grande no se hace en unas pocas velas.
+
+\begin{cuidado}Un paseo aleatorio también dibuja dobles suelos y hombros. Verlos no prueba nada. Lo que hay que medir es si después de la rotura el precio alcanza $H$ más veces de las que da $p_0$.\end{cuidado}
+
+\conexiones La W3 contiene un segundo impulso \ver{3.1}, y la W2, una falsa rotura \ver{2.3}. Si la misma figura aparece a mitad de un movimiento, lo habitual es que este siga. Entonces es un patrón de continuación \ver{4.2}.
+\preguntas \preg{¿Se puede entrar antes de que se rompa la clavicular?}{Se puede, con un stop más cercano y más fallos, porque el patrón todavía no existe.}
+\end{tres}
+
+\newpage
+\tema{Patrón de continuación}
+\definicion{Un \textbf{patrón de continuación} es una pausa dentro de una tendencia, después de la cual el precio suele seguir en la misma dirección. Se reconoce por estar a mitad del movimiento y por durar poco.}
+\figancha[0.86]{s_cont1}{Triángulos. $H$ es la altura de la base y se proyecta desde el punto de rotura.}
+\figancha[0.86]{s_cont2}{Pausas breves con mástil, rectángulo y hombros a favor de la tendencia.}
+\begin{tres}
+\elementos{Equilibrio temporal}
+Tras un impulso, compradores y vendedores se equilibran y la volatilidad disminuye. Si el equilibrio se rompe en la dirección previa, el patrón era de continuación. Se distingue de un patrón de giro por su ubicación, en la mitad del movimiento, y por ser más corto.
+
+\ap{Triángulos}
+El \textbf{simétrico} tiene máximos decrecientes y mínimos crecientes. El \textbf{ascendente} tiene techo horizontal y mínimos crecientes, y muestra compradores cada vez más dispuestos a pagar. El \textbf{descendente} es su reflejo. Hacen falta dos toques por línea para trazarlo, así que no se debe anticipar. El volumen baja durante la formación y debe subir en la rotura.
+
+La \textbf{formación expansiva} hace lo contrario. Cada extremo supera al anterior, la incertidumbre crece y no hay un sitio razonable para el stop. Es la más difícil de operar.
+
+\ap{Banderas y banderines}
+Aparecen tras un movimiento casi vertical, el \textbf{mástil}. El banderín es un triángulo pequeño y la bandera un canal estrecho. Ambos se inclinan en contra de la tendencia. El objetivo es la longitud del mástil desde el final de la pausa, otra vez el segundo impulso igual al primero.
+
+\ap{Rectángulo y HCH de continuación}
+El rectángulo es un rango a mitad de tendencia. El HCH invertido puede aparecer también dentro de una subida, con la clavicular como resistencia de tres toques. En el medio hay que esperar a la rotura.
+
+\ficha{Rotura de continuación}{Pausa tras un impulso, con volumen decreciente}{Cierre fuera de la figura, o retroceso al borde}{Dentro de la figura, a $H/3$}{$H$ desde la rotura. En banderas, la altura del mástil}{Si cierra de nuevo dentro}{$\frac{H/3}{H/3+H}=25\,\%$. Con mástil y stop a $H/4$, $20\,\%$}
+
+\propiedades{Contracción de la volatilidad}
+Todas estas figuras describen una contracción de la volatilidad. La calma suele prolongarse unos días hasta que algo la interrumpe. La figura no dice cuándo ocurrirá ni en qué dirección, y por eso se espera a la rotura en lugar de anticiparla.
+
+\begin{cuidado}Si el patrón aparece antes del tercer impulso, el recorrido probable es menor y conviene reducir el objetivo.\end{cuidado}
+
+\conexiones Tiene la misma forma que un patrón de cambio \ver{4.1} y otra ubicación. Su objetivo repite la regla del segundo impulso \ver{3.1}. De todas estas figuras, la W y la M son las más fáciles de definir en un programa, y son las que se prueban \ver{4.3}.
+\preguntas \preg{¿Cómo se sabe si será de continuación o de cambio?}{No se sabe hasta la rotura. La tendencia anterior inclina la balanza a favor de la continuación, sin asegurarla.}
+\end{tres}
+
+\clearpage\tema{Prueba 4. Suelos en W y techos en M}
+\definicion{Esta \textbf{prueba} busca con un programa todas las figuras en W y en M de los dos índices y cuenta cuántas alcanzan su objetivo. La definición se fija antes de mirar lo que ocurre después.}
+\real{s4_patterns}{Una W y una M reales del S\&P 500, detectadas por el programa, y resultado completo entre las historias barajadas.}
+\begin{tres}
+\elementos{Reglas probadas}
+\prueba{4A. W, compra}{Regla & Dos mínimos que difieren menos del 35 \% de $H$ tras una caída. Compra al romper la clavicular, stop en el último mínimo y objetivo $H$\\ Casos & 30\\ Aciertos & 53,3 \%, por azar 49,9 \%\\ Barajado & $p=0,49$\\}
+
+\prueba{4B. M, venta en corto}{Regla & La figura simétrica tras una subida\\ Casos & 70\\ Aciertos & 47,1 \%, por azar 50,6 \%\\ Barajado & $p=0,58$\\}
+
+\propiedades{Comparación con el azar}
+Los dos resultados son los de una moneda. La W acierta algo más y la M algo menos, que es lo que cabe esperar en un mercado que sube, y la misma diferencia aparece al barajar.
+
+\ap{Tamaño de la muestra}
+Con 30 casos el margen de error es de 18 puntos. Una ventaja de 5 o 10 puntos podría existir y no se vería aquí. Se necesitarían cientos de patrones, y para eso hay que usar muchas acciones y no dos índices.
+
+\begin{idea}La parte difícil de los patrones es la definición. A ojo se descartan sin querer los que fallaron. El programa cuenta todos los que cumplen la regla, también los que después no salieron.\end{idea}
+
+\conexiones El azar es de $\frac12$ porque el stop y el objetivo están casi a la misma distancia \ver{4.1}. Los patrones dependen de cómo se dibujen. Un indicador se calcula siempre igual, y el más sencillo es la media móvil \ver{5.1}.
+\preguntas \preg{¿Por qué hay menos W que M?}{En parte, porque el índice subió la mayor parte del periodo y la M exige una subida previa.}
+\end{tres}
+
+%=================================================================
+\parte{5}{Indicadores y velas Heiken Ashi}{morado}
+\tema{Media móvil}
+\definicion{Una \textbf{media móvil} es el promedio de los últimos $N$ precios, que se recalcula en cada sesión. Es el indicador más sencillo. Sirve para separar la dirección de fondo de las oscilaciones diarias.}
+\begin{tira}{4}
+\cartaf{Simple}{$\displaystyle\mathrm{MMS}_t=\frac1N\sum_{j=0}^{N-1}P_{t-j}$}{Todos los días pesan igual. Salta cuando sale un dato antiguo extremo.}
+\cartaf{Ponderada}{Pesos $N$, $N-1$, …, 1.}{Sigue más de cerca al precio reciente.}
+\cartaf{Exponencial}{$\mathrm{EMA}_t=K\,P_t+(1-K)\,\mathrm{EMA}_{t-1}$}{$K=\frac{2}{N+1}$. El pasado se olvida de forma gradual.}
+\carta{Uso}{Dirección, soporte móvil y cruces.}{Confirma tendencias, no las anticipa.}
+\end{tira}
+\begin{tres}
+\elementos{Reducción del ruido}
+El precio diario mezcla un movimiento de fondo y oscilaciones que se compensan. Al promediar $N$ días, un ruido independiente de tamaño $\sigma$ se reduce a $\sigma/\sqrt N$ y la tendencia permanece. El coste es el retraso.
+
+\ap{Retraso}
+La antigüedad media de los datos de una media simple es
+\[\frac{0+1+\dots+(N-1)}{N}=\frac{N-1}{2}.\]
+Una media de 200 sesiones describe el precio de hace unas 100, y una de 70 el de hace unas 35.
+
+\ap{Constante de la media exponencial}
+Al desarrollar la EMA, el dato de hace $j$ días pesa $K(1-K)^j$, y su antigüedad media es $\sum_j jK(1-K)^j=(1-K)/K$. Se pide que coincida con la de una media simple de $N$ días,
+\[\frac{1-K}{K}=\frac{N-1}{2}\ \Rightarrow\ K=\frac{2}{N+1}.\]
+
+
+\figura[0.8]{s_medias}{Precio simulado con tres tramos de distinta tendencia. El punto rojo es un cruce de venta y el verde uno de compra. Ambos llegan bastante después del giro.}
+
+\ap{Cruce de medias}
+Cuando la media corta supera a la larga, el precio reciente está por encima del antiguo. En una subida constante de $b$ euros al día, la diferencia entre la media de 70 y la de 200 vale $b\,(99,5-34,5)=65\,b$. El signo del cruce es, por tanto, el signo de la pendiente media de los últimos meses.
+
+\ficha{Cruce de 70 y 200}{Mercado con tendencias largas}{Al cruzar la de 70 por encima de la de 200}{El cruce contrario}{Ninguno, se mantiene hasta el cruce contrario}{En mercados laterales, donde cruza sin parar}{Esperanza cero}
+
+\propiedades{Cruce sobre precios al azar}
+Se han simulado 4\,000 series de 20 años sin ninguna tendencia, con volatilidad anual del $16\,\%$, y se ha aplicado el cruce comprando y vendiendo en corto.
+
+\figura[0.8]{s_cruce}{Rentabilidad anual del cruce en 4\,000 mercados sin memoria. La media es cero.}
+
+La rentabilidad media es nula, pero en el $8\,\%$ de las series la regla gana más de un $5\,\%$ anual durante 19 años, solo por suerte. Quien viese una de esas series estaría convencido de tener un buen sistema.
+
+\begin{idea}Un buen resultado en un único gráfico, aunque sea de veinte años, no demuestra una ventaja. Hay que compararlo con lo que la misma regla obtiene al azar.\end{idea}
+
+\ap{Soporte móvil}
+En una tendencia, el precio retrocede con frecuencia hasta su media y rebota. La inclinación de la media de 200 sirve de filtro sencillo para decidir si se buscan compras o ventas.
+
+\begin{cuidado}Elegir 70 y 200 porque «dan buenos resultados» en el pasado es ajustar la regla a los datos. Si 65 y 190 dan un resultado muy distinto, no se ha encontrado una propiedad del mercado, sino una casualidad.\end{cuidado}
+
+\conexiones Es otra forma de definir una tendencia \ver{2.1}, sin tener que localizar giros. Una sola media da la dirección. Al comparar dos medias se obtiene además la velocidad, y eso miden los osciladores \ver{5.2}.
+\preguntas \preg{¿Es mejor la media simple o la exponencial?}{Con la misma antigüedad media se parecen mucho. La exponencial cambia de forma más regular, porque no elimina de golpe los datos antiguos.}
+\end{tres}
+
+\newpage
+\tema{Osciladores MACD y RSI}
+\definicion{Un \textbf{oscilador} es un indicador que se mueve alrededor de un valor central y mide la fuerza de un movimiento, no su nivel. El MACD mide su velocidad, y el RSI, la proporción de subidas.}
+\begin{tira}{4}
+\cartaf{MACD}{$\mathrm{EMA}_{12}-\mathrm{EMA}_{26}$}{Mide la velocidad de la tendencia.}
+\cartaf{Señal e histograma}{Señal, EMA de 9 del MACD. Histograma, MACD menos señal.}{Mide la aceleración.}
+\cartaf{RSI}{$100-\dfrac{100}{1+\mathrm{RS}}$, con RS subida media entre bajada media.}{Entre 0 y 100. Sobrecompra en 70 y sobreventa en 30.}
+\carta{Divergencia}{El precio marca un máximo mayor y el indicador uno menor.}{La subida pierde fuerza.}
+\end{tira}
+\begin{tres}
+\elementos{MACD}
+Las dos medias tienen retrasos de $11/2=5,5$ y $25/2=12,5$ sesiones. Si el precio sube $b$ euros al día, la primera va $5,5\,b$ por debajo y la segunda $12,5\,b$. Su diferencia es
+\[\mathrm{MACD}=12,5\,b-5,5\,b=7\,b .\]
+El MACD es, salvo un factor 7, la pendiente suavizada del precio. Es positivo si sube y negativo si baja.
+
+La señal es una media del MACD y llega más tarde. El histograma resta ambas, y es positivo cuando la velocidad aumenta. Por eso cambia de signo \textit{antes} que el MACD. El precio puede seguir subiendo con histograma negativo, solo que cada vez más despacio.
+
+\figura[0.78]{s_osc}{Precio, MACD (negro) con su señal (naranja) e histograma, y RSI de 14 sesiones con los niveles 30 y 70.}
+
+\ficha{Señales de MACD}{A favor del marco mayor}{Histograma que pasa de negativo a positivo}{Bajo el último mínimo}{El cambio contrario del histograma}{En rangos, donde da señales continuas}{Esperanza cero}
+
+\ap{RSI}
+Se promedian por separado las subidas $\bar U$ y las bajadas $\bar D$ de las últimas 14 sesiones y $\mathrm{RS}=\bar U/\bar D$. Al sustituir y simplificar,
+\[\mathrm{RSI}=100\,\frac{\bar U}{\bar U+\bar D}.\]
+Es el porcentaje del movimiento total que ha sido al alza. Vale 50 si subidas y bajadas se compensan, y 70 si siete de cada diez puntos recorridos han sido hacia arriba.
+
+Un RSI de 80 no significa que el precio sea caro. Significa que ha subido casi sin pausa. En una tendencia fuerte puede quedarse semanas por encima de 70, y vender por ese motivo es ir contra la tendencia. Los niveles extremos sirven sobre todo en mercados laterales.
+
+\propiedades{Divergencia}
+\figura[0.78]{s_div}{Divergencia bajista. El segundo máximo del precio se alcanza con menos fuerza que el primero.}
+
+El precio llega más alto, pero la proporción de subidas es menor. El segundo impulso ha necesitado más idas y venidas para avanzar. Si aparece al final de un tercer impulso y en una resistencia, refuerza la hipótesis de giro. Si indicador y precio marcan máximos crecientes a la vez, hay \textbf{convergencia} y la tendencia es sana.
+
+\ficha{Divergencia con patrón}{Final del 2.º o 3.er impulso, en una resistencia}{Rotura de la clavicular de una M con divergencia}{Sobre el último máximo}{Altura $H$ o retroceso del $38,2\,\%$}{Si marca un nuevo máximo}{Con $S=B$, un 50~\%}
+
+\begin{cuidado}Todos los indicadores se calculan con el mismo precio. Que MACD, RSI y medias coincidan no son tres confirmaciones independientes, sino la misma información leída tres veces.\end{cuidado}
+
+\begin{idea}Un indicador no añade información al precio. La ordena para responder a una pregunta concreta. La media dice hacia dónde, el MACD a qué velocidad y el RSI con qué regularidad.\end{idea}
+
+\conexiones El MACD es la diferencia de dos medias exponenciales \ver{5.1}. Las medias también se pueden aplicar a la propia vela, en lugar de dibujarlas aparte. El resultado es la vela Heiken Ashi \ver{5.3}.
+\preguntas \preg{¿Conviene usar varios osciladores a la vez?}{Aporta poco. Se calculan con los mismos precios y suelen dar la misma señal. Es mejor combinar un indicador con el volumen.}
+\end{tres}
+
+\newpage
+\tema{Vela Heiken Ashi}
+\definicion{Una \textbf{vela Heiken Ashi} es una vela calculada con precios medios en lugar de precios negociados. Se usa para mantener una posición mientras dura la tendencia, sin reaccionar a cada oscilación.}
+\begin{tira}{4}
+\cartaf{Cierre}{$\displaystyle c_t=\frac{O_t+H_t+L_t+C_t}{4}$}{Precio medio de la sesión.}
+\cartaf{Apertura}{$\displaystyle o_t=\frac{o_{t-1}+c_{t-1}}{2}$}{Centro del cuerpo anterior. Enlaza cada vela con la previa.}
+\cartaf{Máximo}{$h_t=\max(H_t,\,o_t,\,c_t)$}{Mecha superior.}
+\carta{Mínimo}{$l_t=\min(L_t,\,o_t,\,c_t)$}{Mecha inferior.}
+\end{tira}
+\begin{tres}
+\elementos{Fórmula de recurrencia}
+La apertura se define con la vela anterior. Si se desarrolla la recurrencia,
+\[o_t=\tfrac12c_{t-1}+\tfrac14c_{t-2}+\tfrac18c_{t-3}+\dots\]
+Es una media exponencial con $K=\frac12$ de los precios medios anteriores, y como $K=2/(N+1)$ corresponde a $N=3$. La vela es verde cuando $c_t>o_t$, es decir, cuando el precio medio de hoy supera a la media de los últimos días. El color no indica si la sesión subió, sino si la tendencia de muy corto plazo es alcista. De ahí que cambie de color mucho menos.
+
+\figura[0.8]{s_ha}{Los mismos datos en velas japonesas y en Heiken Ashi. En este ejemplo los cambios de color pasan de 20 a 6.}
+
+\ap{Tipos de vela}
+\begin{center}\small\setlength{\tabcolsep}{3pt}\begin{tabularx}{\linewidth}{@{}LL@{}}\toprule Vela & Significado\\\midrule
+Verde grande sin mecha inferior & subida fuerte\\ Roja grande sin mecha superior & bajada fuerte\\ Cuerpo cada vez menor & la tendencia pierde fuerza\\ Mechas largas a ambos lados y cuerpo mínimo & duda, posible giro\\ Cambio de color & señal de cierre\\\bottomrule\end{tabularx}\end{center}
+
+La ausencia de mecha inferior tiene una explicación en la fórmula. Significa que el mínimo real del día no ha bajado de $o_t$, o sea, que en ningún momento el precio cayó por debajo de su media reciente.
+
+Para simplificar se llama \textbf{vela 1} a la de cuerpo grande sin mecha en contra, que indica fuerza, \textbf{vela 2} a la de cuerpo menor con mechas, que indica debilidad, y \textbf{vela 3} a la que casi no tiene cuerpo, que indica duda.
+
+\propiedades{Ventajas y límites}
+Filtra oscilaciones, facilita mantener una posición y reduce las salidas nerviosas. A cambio la señal llega tarde, y con volatilidad alta en marcos cortos el retraso puede consumir el movimiento entero. En marcos muy largos ocurre lo mismo, pues una vela mensual de retraso es mucho recorrido.
+
+\begin{cuidado}Los precios de una vela Heiken Ashi son medias y no se puede comprar a ellos. El cierre $c_t$ no es el último precio negociado. Si se evalúa una estrategia suponiendo que se opera a esos valores, el resultado es falso y casi siempre demasiado bueno. Las señales se leen en Heiken Ashi y las operaciones se calculan con precios reales.\end{cuidado}
+
+\ficha{Seguimiento con Heiken Ashi}{Rango roto o patrón W o M ya confirmado}{Primera vela 1 en la dirección de la rotura}{Una vela por detrás, se mueve con cada vela nueva}{Ninguno, hasta que salte el stop}{Cambio de color}{Esperanza cero, con muchas salidas pequeñas}
+
+\ap{Equivalencia con una media corta}
+Al ser equivalente a una media muy corta, el sistema es una estrategia de tendencia de reacción rápida. Comparte sus propiedades. Gana en movimientos largos, pierde en los laterales y tiene costes altos porque opera a menudo. Combinarlo con un filtro lento, como la inclinación de la media de 200, elimina parte de las señales en contra.
+
+\begin{idea}Suavizar no crea información. Cambia errores por entradas en falso por errores por retraso. El grado de suavizado adecuado depende de cuánto duran las tendencias del activo.\end{idea}
+
+\conexiones Parte de la vela japonesa \ver{1.1} y le aplica una media móvil \ver{5.1}. Los tipos de vela que se han definido son las señales de entrada de los sistemas ABC y 3+1 \ver{5.4}.
+\preguntas \preg{¿Por qué no coincide su cierre con el del mercado?}{Porque es la media de los cuatro precios del día. El último precio negociado es el de la vela japonesa.}
+\end{tres}
+
+\newpage
+\tema{Sistemas de entrada ABC y 3+1}
+\definicion{Un \textbf{sistema de entrada} es un conjunto de condiciones que, cumplidas en orden, dan la señal de abrir una operación. El ABC espera a que el giro se confirme, y el 3+1 intenta adelantarse a él.}
+\begin{tira}{4}
+\cartaf{Puntos A, B y C}{Mínimo, máximo y mínimo más alto. Es una W3 vista con otros nombres.}{Dibujan el primer impulso y su retroceso.}
+\cartaf{Punto 0}{Rotura del nivel de B.}{Entrada del sistema ABC.}
+\cartaf{Vela 3}{Duda al final de un impulso.}{Aviso del sistema 3+1.}
+\carta{Vela 1}{Primera vela con fuerza en sentido contrario.}{Entrada del sistema 3+1, antes de que se rompa ningún nivel.}
+\end{tira}
+\begin{tres}
+\elementos{Sistema ABC}
+Se señalan los tres últimos giros. $A$ es el origen, $B$ el final del primer tramo y $C$ el final del retroceso. La entrada se produce cuando el precio supera $B$, punto que se marca con un 0. Para los objetivos se coloca la regla de Fibonacci sobre el tramo de $C$ a $B$ y se prolonga,
+\[T_k=C+k\,(B-C),\qquad k=1,5,\ 1,618,\ 2,618 .\]
+
+\figura[0.7]{s_abc}{Sistema ABC de compra. En ventas se invierte el dibujo, con $A$ y $C$ como máximos y $B$ como mínimo.}
+
+\ap{Sistema 3+1}
+Es una entrada agresiva, que intenta adelantarse al patrón de giro. Se siguen estos pasos.
+\begin{enumerate}
+\item Localizar el final de un segundo o tercer impulso.
+\item Comprobar que el RSI está en sobrecompra o sobreventa y que hay divergencia.
+\item Esperar una o dos velas 3, de duda.
+\item Entrar cuando aparece la primera vela 1 en sentido contrario, al superarse su extremo.
+\item Colocar el stop bajo la vela 1, o bajo la vela 3 si se quiere más margen.
+\item Seguir la tendencia moviendo el stop hasta que salte.
+\end{enumerate}
+
+\figura[0.7]{s_31}{Entrada en compra. El stop 1 es más barato y salta más veces. El stop 2 da más margen al precio y cuesta más si falla.}
+
+\ficha{3+1}{Final del 2.º o 3.er impulso, RSI extremo con divergencia}{Al superar el extremo de la vela 1}{Bajo la vela 1, o bajo la vela 3}{Seguimiento vela a vela}{Si reaparece el color anterior}{Esperanza cero. Se opera contra la tendencia vigente}
+
+\propiedades{Aciertos al azar del ABC}
+Se mide todo en unidades del tramo $B-C$. La entrada está en 1 y el stop, bajo $C$, a distancia 1. El primer objetivo está a $0,5$, el segundo a $0,618$ y el tercero a $1,618$.
+
+\begin{center}\small\begin{tabular}{@{}lccc@{}}\toprule Objetivo & $B/S$ & Azar $p_0$ & $p$ con coste de $0,05$\\\midrule
+$150\,\%$ & $0,50$ & $66,7\,\%$ & $70,0\,\%$\\ $161,8\,\%$ & $0,62$ & $61,8\,\%$ & $64,9\,\%$\\ $261,8\,\%$ & $1,62$ & $38,2\,\%$ & $40,1\,\%$\\\bottomrule\end{tabular}\end{center}
+
+Con los dos primeros objetivos se gana menos de lo que se arriesga. Acertar dos de cada tres veces es lo que daría el azar, y por eso un sistema así \textit{parece} bueno, con muchas operaciones ganadoras, y puede perder dinero. Acercar el stop mejora la proporción y reduce los aciertos en la misma medida.
+
+\ficha{ABC}{Dos últimos giros a favor de la nueva dirección}{Rotura de $B$, confirmada con vela 1}{Bajo $C$}{$150$, $161,8$ y $261,8\,\%$ del tramo $CB$}{Si vuelve a perder $C$}{$66,7$, $61,8$ y $38,2\,\%$}
+
+\ap{Comparación de los dos sistemas}
+El ABC confirma y entra tarde. El 3+1 anticipa y entra pronto. La diferencia es la misma que entre la buena y la mala oscilación de Dow. Entrar pronto da un $R$ mayor y menos aciertos. La elección debería hacerse con datos.
+
+\begin{cuidado}El 3+1 reúne cuatro condiciones, que son impulso, RSI, vela 3 y vela 1. Cada filtro reduce el número de casos. Con pocas operaciones es imposible distinguir una ventaja de la suerte.\end{cuidado}
+
+\begin{idea}ABC, W3, segundo impulso y rotura con retroceso son la misma apuesta, comprar cuando el precio supera el máximo previo tras un mínimo más alto. Conviene estudiarlas como una sola regla con distintos stops y objetivos.\end{idea}
+
+\conexiones El ABC es un segundo impulso \ver{3.1} con objetivos de Fibonacci \ver{3.2}. El 3+1 combina la divergencia \ver{5.2} con las velas Heiken Ashi \ver{5.3}. De esta parte se prueban las dos reglas que no necesitan interpretación, el cruce de medias y las velas \ver{5.5}.
+\preguntas \preg{¿Se pueden usar los dos en la misma operación?}{Sí. Una parte de la posición entra con el 3+1 y el resto con el ABC. El riesgo total se calcula sumando las dos.}
+\end{tres}
+
+\clearpage\tema{Prueba 5. Cruce de medias y velas Heiken Ashi}
+\definicion{Esta \textbf{prueba} compara una regla muy lenta con otra muy rápida. Ninguna tiene objetivo, así que no se cuentan aciertos. Se mide el \textbf{ratio de Sharpe}, la rentabilidad media dividida entre la volatilidad.}
+\real{s5_indicators}{Valor y caídas de cada regla en el S\&P 500, y ratio de Sharpe (rentabilidad entre volatilidad) comparado con 300 historias barajadas.}
+\begin{tres}
+\elementos{Reglas probadas}
+\prueba{5A. Cruce de 70 y 200 sesiones}{Regla & Invertido si la media de 70 supera a la de 200. Si no, en liquidez\\ Sharpe & 0,50 en el S\&P 500 y 0,61 en el Nasdaq. Manteniendo, 0,28 y 0,31\\ Peor caída & 21 y 37 \%. Manteniendo, 57 y 78 \%\\ Barajado & $p=0,007$\\}
+
+\prueba{5B. Heiken Ashi}{Regla & Entra con vela verde sin mecha inferior y sale al cambiar de color\\ Rentabilidad & $-5,0$ y $-4,0\,\%$ anual, con 454 y 485 operaciones\\ Barajado & $p=1,00$\\}
+
+\propiedades{Resultado del cruce}
+Es la única regla que supera con claridad al azar. Evitó gran parte de las caídas de 2000 y de 2008 con unas 8 operaciones en 19 años.
+
+\ap{Segundo examen}
+Un resultado así puede deberse a que el periodo contiene dos caídas muy largas. Se repite con datos que no se habían usado, los mensuales de 1871 a 1998, con medias de 3 y 10 meses. El Sharpe es $0,53$ frente a $0,38$ de mantener, la peor caída del $39\,\%$ frente al $85\,\%$, y $p=0,001$. La regla aprueba también fuera de la muestra.
+
+\ap{Explicación económica}
+Es la hipótesis de persistencia en plazos de meses. Lo que mejora sobre todo es el riesgo. En los años de subida continua gana menos que mantener.
+
+\ap{Resultado de Heiken Ashi}
+Lo hace peor que casi todas las historias barajadas. No es solo el coste. En estos índices, tras unos días seguidos de subida era algo más probable una bajada, y la regla compra justo entonces.
+
+\begin{cuidado}Son índices sin dividendos y la liquidez no paga intereses. Lo primero favorece al cruce y lo segundo lo perjudica.\end{cuidado}
+
+\conexiones El cruce \ver{5.1} aprovecha la persistencia de varios meses, y las velas \ver{5.3} buscan la de unos días, que no aparece. Todas las reglas vistas hasta aquí usan solo el precio. El volumen \ver{6.1} es información distinta.
+\preguntas \preg{¿Basta el cruce para ganar más que el índice?}{No está asegurado. Lo que mejora con claridad es la peor caída. En los periodos de subida continua se gana menos que manteniendo.}
+\end{tres}
+
+%=================================================================
+\parte{6}{Volumen}{petroleo}
+\tema{Volumen}
+\definicion{El \textbf{volumen} es el número de títulos negociados en un periodo. El precio dice a cuánto se ha llegado a un acuerdo, y el volumen, cuántos títulos han participado en él.}
+\begin{tira}{4}
+\cartaf{Oferta y demanda}{El precio sube si se compra con más urgencia de la que se vende.}{El volumen debe crecer a favor de la tendencia y menguar en los retrocesos.}
+\cartaf{Causa y efecto}{Un movimiento amplio necesita una preparación.}{Cuanto más larga es la acumulación, mayor puede ser la subida.}
+\cartaf{Esfuerzo y resultado}{El volumen es el esfuerzo y el avance del precio el resultado.}{Mucho volumen sin avance avisa de que alguien está absorbiendo las órdenes.}
+\carta{Prueba}{Un retroceso con poco volumen indica que nadie presiona.}{Señal para entrar a favor del movimiento previo.}
+\end{tira}
+\begin{tres}
+\elementos{Volumen total y volumen agresor}
+Cada título comprado es un título vendido, así que no puede haber «más volumen de compra que de venta». Lo que sí se puede distinguir es quién tenía prisa. Se llama volumen agresor de compra al ejecutado contra las órdenes de venta que esperaban, y su diferencia con el agresor de venta es el desequilibrio que empuja el precio.
+
+\ap{Esfuerzo y resultado}
+Si el cambio de precio es proporcional al desequilibrio $q$, se tiene $\Delta P=\lambda q$. Con volumen $V$ alto y $\Delta P$ casi nulo caben dos explicaciones. O compras y ventas agresivas se compensan, o hay una gran orden limitada que absorbe todo sin dejar que el precio se mueva. En un máximo, lo segundo significa que alguien vende todo lo que le piden. Se puede medir con
+\[\text{eficacia}=\frac{|C_t-O_t|}{V_t},\]
+comparada con su media reciente. Valores muy bajos con volumen alto señalan absorción.
+
+\begin{center}\small\setlength{\tabcolsep}{3.2pt}\begin{tabularx}{\linewidth}{@{}llL@{}}\toprule Volumen & Avance & Lectura\\\midrule
+alto & grande & movimiento sano\\ alto & pequeño & absorción, posible giro\\ bajo & grande & falta de contrapartida, frágil\\ bajo & pequeño & desinterés, pausa\\\bottomrule\end{tabularx}\end{center}
+
+\propiedades{Volumen en los niveles}
+Al llegar a una resistencia es normal que el volumen baje. Una rotura creíble tiene un cuerpo mayor que los anteriores y volumen por encima de la media, con un aumento gradual en las velas previas. Si la vela es descomunal y el volumen extremo, puede tratarse del último empujón y no del primero.
+
+\ficha{Retroceso con volumen decreciente}{Rotura reciente con volumen alto}{Fin del retroceso, al volver a aumentar el volumen}{Al otro lado del nivel}{$O_2+h$ o el nivel siguiente}{Si el volumen crece durante el retroceso}{Según $R$. Con $R=3$, un 25~\%}
+
+\ap{Trampa de distribución}
+\figura[0.66]{s_trampa}{1, volumen de parada. 2, reacción. 3, nuevo máximo sin volumen. 4, rotura del soporte. 5, retroceso con poco volumen.}
+
+Un gran volumen que frena la subida (1) avisa de que hay ventas importantes. Quien lo detecta vende en corto demasiado pronto. El precio supera después el máximo (3) con menos volumen. Compran quienes creen que la tendencia sigue y se rinden los que estaban cortos. Esas compras dan contrapartida al vendedor grande. Al perderse el soporte (4) con volumen creciente se confirma el giro, y el retroceso (5) sin volumen ofrece la entrada.
+
+\ficha{Venta tras la trampa}{Volumen de parada y nuevo máximo con menos volumen}{En 5, retroceso al soporte roto}{Sobre el nivel roto}{Altura del rango bajo la rotura}{Si recupera el nivel con volumen}{Con stop a $H/3$, un 25~\%}
+
+\begin{cuidado}En divisas y CFD no hay un mercado central y el volumen que muestra la plataforma es solo el de ese intermediario. El análisis de volumen tiene sentido en acciones y futuros.\end{cuidado}
+
+\conexiones Ayuda a distinguir una rotura de una falsa rotura \ver{2.3} y a reconocer la distribución \ver{2.2}. Hasta ahora se ha sumado por periodos de tiempo. Si se suma por precios se obtiene el perfil de volumen \ver{6.2}.
+\preguntas \preg{¿Cuánto volumen es mucho?}{El que supera con claridad su media reciente. En las pruebas se ha pedido un $25\,\%$ más. El número absoluto no sirve, porque cada activo tiene el suyo.}
+\end{tres}
+
+\newpage
+\tema{Perfil de volumen}
+\definicion{El \textbf{perfil de volumen} es el reparto del volumen entre los precios a los que se ha negociado. Muestra en qué zonas hubo acuerdo y cuáles se atravesaron sin apenas operaciones.}
+\begin{tira}{5}
+\cartaf{Perfil}{Histograma de lo negociado en cada precio.}{Muestra dónde se ha aceptado el precio y dónde no.}
+\cartaf{POC}{Precio con más volumen.}{Precio justo de la sesión. Atrae y frena.}
+\cartaf{Área de valor}{Zona con el $70\,\%$ del volumen, entre VAL y VAH.}{Dentro, rango. Fuera, posible tendencia.}
+\cartaf{NPOC}{POC de otra sesión que el precio no ha vuelto a tocar.}{Nivel pendiente. Soporte si queda debajo y resistencia si queda encima.}
+\carta{Zona estrecha}{Precios con poco volumen.}{Se atraviesan deprisa porque nadie tiene órdenes allí.}
+\end{tira}
+\begin{tres}
+\elementos{Volumen por precio}
+El volumen habitual se dibuja por tiempo. El perfil lo dibuja por precio. Si en 100,25 se negociaron muchos títulos, compradores y vendedores estuvieron de acuerdo en ese precio. Si por 102 pasó sin detenerse, no hubo acuerdo. El \textbf{Market Profile}, creado por Steidlmayer, hace lo mismo con el tiempo. Asigna una letra a cada media hora y la coloca en cada precio visitado, de modo que cada letra es una oportunidad de precio y tiempo (TPO).
+
+\figura{s_perfil}{Sesión simulada. El perfil corresponde al rango previo a la línea vertical. Al abandonar el área de valor, el precio se desplaza rápido.}
+
+\ap{Área de valor}
+Se parte del POC. Se compara el volumen del precio inmediatamente superior e inferior, se añade el mayor y se repite hasta acumular el $70\,\%$. El borde superior es el \textbf{VAH} y el inferior el \textbf{VAL}. El $70\,\%$ se refiere al volumen y no al recorrido del precio, que puede ser mucho más amplio.
+
+\ap{NPOC}
+Su importancia crece con el volumen que acumuló y con las sesiones que lleva sin visitarse. Al romperse cambia de papel, como cualquier nivel.
+
+\begin{idea}El perfil describe el estado de equilibrio. Perfil ancho, el mercado está de acuerdo y conviene operar los extremos. Perfil estrecho, el mercado busca un precio nuevo y conviene ir a favor.\end{idea}
+
+\propiedades{Relación con la distribución normal}
+Si el precio oscila alrededor de un valor de equilibrio, su distribución se parece a una normal. En ella, un $68,3\,\%$ queda a menos de una desviación típica de la media, un $27,2\,\%$ entre una y dos, un $4,3\,\%$ entre dos y tres y un $0,3\,\%$ más allá. El $70\,\%$ del área de valor es, en origen, la primera desviación típica redondeada.
+
+\begin{cuidado}Un día de tendencia no se parece a una normal, y los precios tienen valores extremos mucho más frecuentes que ella. «Cuanto más lejos de la media, más probable es el giro» solo es válido mientras el valor de equilibrio no cambie. Cuando hay una noticia, la media misma se ha movido.\end{cuidado}
+
+\ficha{Rotación en el área de valor}{Rango claro, precio que sale y vuelve a entrar}{Al regresar al interior del área}{Fuera, tras el extremo reciente}{El POC y después el borde contrario}{Si se mantiene fuera y genera volumen allí}{Con stop a $A/4$ y objetivo $A$, un 20~\%}
+
+\ficha{Salida del área de valor}{Área estrecha tras acumulación}{Cierre fuera con volumen y vela amplia}{Dentro del área}{El NPOC o área de valor siguiente}{Si vuelve al interior}{Según la distancia al nivel siguiente}
+
+\ap{Filtro de entradas}
+El perfil ayuda a descartar entradas. Una venta por rotura de M es mala si justo debajo están el VAL o el POC, porque el precio puede frenarse antes del objetivo. Es buena si el camino está libre. Lo mismo ocurre en compras con el VAH. Si una posición abierta llega a uno de estos niveles, es un buen lugar para cerrar o ajustar el stop.
+
+\ap{Posición del POC al cierre}
+Si la sesión cierra en máximos y el POC también está arriba, el precio ha sido aceptado en esa zona, y el día siguiente es probable que empiece allí, con el POC como nivel que vigilar. Si cierra en máximos y el POC queda lejos por debajo, el avance ha sido rápido y el precio aún no ha encontrado contrapartida.
+
+\conexiones El POC y los bordes del área de valor funcionan como niveles \ver{2.3}, con la ventaja de que se calculan. La forma que toma el perfil a lo largo de una sesión permite clasificarla, y así se definen los tipos de día \ver{6.3}.
+\preguntas \preg{¿Qué periodo se usa para calcular el perfil?}{El de la escala en la que se opera. Una sesión para operar dentro del día y varias semanas para operaciones de días.}
+\end{tres}
+
+\newpage
+\tema{Tipo de día}
+\definicion{El \textbf{tipo de día} es la forma que toma una sesión según cuánto se aleja el precio del rango de su primera hora. Se distinguen siete, tres sin dirección y cuatro con ella.}
+\figancha[0.86]{s_dias}{La zona gris es el rango de la primera hora, el \textit{initial balance} (IB). Las líneas de puntos prolongan su máximo y su mínimo. Los puntos azules y rojos marcan compras y ventas típicas.}
+\begin{tres}
+\elementos{Rango inicial}
+Al abrir el mercado se acumula la información de la noche y los grandes operadores toman posiciones. El rango de los primeros 60 minutos, dos velas de 30, se llama \textbf{initial balance}. Su amplitud da una primera pista. Si es amplio, buena parte del recorrido del día ya se ha hecho y es más probable una sesión de rotación. Si es estrecho, queda recorrido y una rotura puede tener continuación.
+
+Se puede precisar comparándolo con su media. Si el rango diario típico es $G$ y el IB ocupa una fracción $f$, el recorrido restante esperado es del orden de $(1-f)\,G$.
+
+\ap{Días sin dirección}
+\textbf{Normal}. IB amplio que contiene casi todo el día. Se opera de un extremo al otro, mejor a favor de la tendencia de fondo.
+
+\textbf{Sin tendencia}. IB estrecho y poco volumen, a menudo a la espera de una noticia. Los extremos se superan un poco y se vuelve dentro. Es un día para no operar o para esperar la rotura.
+
+\textbf{Neutral}. IB intermedio. El precio sale por un lado, falla y sale por el otro. Deja mechas largas y es el más difícil.
+
+\ficha{Rotación del IB}{IB amplio y extremos rechazados}{Al volver dentro tras superar un extremo}{Fuera del extremo, a $1/4$ del IB}{El extremo contrario}{Si se mantiene fuera con volumen creciente}{$\frac{1/4}{1/4+1}=20\,\%$}
+
+\ap{Días con dirección}
+\textbf{Variación normal}. El precio supera un extremo del IB y avanza. El nivel roto pasa a ser soporte. Si después pierde el extremo contrario del IB, el escenario se anula y se invierte.
+
+\textbf{Tendencia alcista y bajista}. IB estrecho, velas amplias, volumen creciente y retrocesos cortos. Se entra en cada retroceso. El escenario se mantiene mientras el precio no vuelva a la zona de apertura.
+
+\textbf{Doble distribución}. Primero un rango, después un tramo rápido sin volumen y otro rango. Quedan dos áreas de valor separadas. Cada una se opera por rotación, y el hueco entre ambas se cruza deprisa.
+
+\ficha{Rotura del IB con retroceso}{IB estrecho y rotura con volumen}{En el retroceso al extremo roto, con volumen decreciente}{Dentro del IB, a la mitad}{Una vez la altura del IB, y seguimiento}{Si pierde el extremo contrario}{$\frac{1/2}{1/2+1}=33\,\%$}
+
+\propiedades{Identificación durante la sesión}
+El tipo de día es seguro al cierre y dudoso a media mañana. En directo se trabaja con hipótesis y se cambia de una a otra cuando el precio la contradice.
+\begin{enumerate}
+\item Medir el IB y compararlo con su media.
+\item Si es amplio, plantear rotación. Si es estrecho, plantear rotura.
+\item Ante una rotura, exigir volumen y cierre fuera.
+\item Si el precio regresa al interior, volver a la hipótesis de rotación.
+\item Fijar de antemano el nivel que anula el escenario.
+\end{enumerate}
+
+\begin{cuidado}Rotación y rotura son apuestas contrarias sobre el mismo nivel. Decidir después de ver el resultado cuál «tocaba» hace que el método parezca infalible. La regla que elige entre ambas, por ejemplo el tamaño del IB, debe quedar escrita antes de la apertura.\end{cuidado}
+
+\begin{idea}Aquí hay una hipótesis fácil de comprobar con datos de 30 minutos. Se separan los días según la amplitud del IB y se mide si los de IB estrecho se extienden más allá de él con más frecuencia que los de IB amplio. Parte del efecto aparecerá también en precios al azar, porque un rango estrecho siempre es más fácil de superar.\end{idea}
+
+\conexiones Los días sin dirección tienen un perfil ancho \ver{6.2} y se operan por reversión. Los días con dirección son tendencias de una sesión \ver{2.1}. Estas reglas necesitan datos de minutos. Con datos diarios se prueban la rotura con volumen y el área de valor \ver{6.4}.
+\preguntas \preg{¿Qué tipo de día es más frecuente?}{Depende del activo y de la época. Se obtiene contando, y es un buen primer ejercicio antes de operar dentro del día.}
+\end{tres}
+
+\clearpage\tema{Prueba 6. Rotura con volumen y área de valor}
+\definicion{Esta \textbf{prueba} mide si el volumen añade información al precio. La rotura se prueba con volumen alto y con volumen normal, de modo que la diferencia entre las dos se debe solo al volumen.}
+\real{s6_volume}{Roturas de 20 días según el volumen. Un regreso real al área de valor con su perfil, y aciertos de la rotación frente al azar.}
+\begin{tres}
+\elementos{Reglas probadas}
+\prueba{6A. Rotura con volumen}{Regla & Cierre fuera del rango de 20 días con volumen un 25 \% superior a su media. Objetivo $H$ y stop $H/3$\\ Casos & 157\\ Aciertos & 30,6 \%, por azar 25,9 \%\\ Barajado & $p=0,10$\\ Sin volumen & 401 casos, 24,9 \%, por azar 24,9 \%\\}
+
+\prueba{6B. Rotación en el área de valor}{Regla & El precio sale de la zona con el 70 \% del volumen de 20 días y vuelve a entrar. Objetivo en el borde contrario\\ Casos & 566\\ Aciertos & 43,6 \%, por azar 44,0 \%\\ Barajado & $p=0,55$\\}
+
+\propiedades{Efecto del volumen en la rotura}
+La comparación útil es entre las dos barras. La misma rotura con volumen normal acierta exactamente lo que el azar. Con volumen alto acierta $4,6$ puntos más, en la dirección que indica la teoría. El margen de error es de $7$ puntos, así que es un indicio y no una prueba.
+
+\ap{Resultado del área de valor}
+Es la prueba con más casos y los puntos siguen la diagonal. Con datos diarios, el perfil no añade información.
+
+\begin{cuidado}El perfil se ha calculado repartiendo el volumen de cada día entre su mínimo y su máximo, porque los datos diarios no dicen a qué precio se negoció cada título. La estrategia está pensada para operar dentro de la sesión. Haría falta repetirlo con datos de minutos.\end{cuidado}
+
+\begin{idea}Comparar una regla con ella misma sin su ingrediente principal es la forma más limpia de saber si ese ingrediente aporta algo.\end{idea}
+
+\conexiones Usa las definiciones de volumen \ver{6.1} y de área de valor \ver{6.2}. Con esto termina el estudio de las señales. La otra mitad de una estrategia es cuánto dinero se arriesga en cada una, y de eso trata la gestión monetaria \ver{7.1}.
+\preguntas \preg{¿Por qué se llama control a la rotura con volumen normal?}{Porque es la misma regla sin el elemento que se estudia. Si las dos acertasen igual, el volumen no aportaría nada.}
+\end{tres}
+
+%=================================================================
+\parte{7}{Gestión del capital}{rojo}
+\tema{Gestión monetaria}
+\definicion{La \textbf{gestión monetaria} es el conjunto de reglas que fijan cuánto dinero se arriesga en cada operación. No busca acertar más, sino que las pérdidas inevitables no impidan seguir operando.}
+\begin{tira}{5}
+\cartaf{Riesgo por operación}{Fracción $f$ del capital que se pierde si salta el stop.}{Como máximo un $2,5\,\%$, y mejor un $1\,\%$.}
+\cartaf{Tamaño}{$\displaystyle n=\frac{f\,K}{|P_e-P_s|\,v}$}{Se calcula a partir del stop. Nunca al revés.}
+\cartaf{Asimetría}{Tras perder $L$ hay que ganar $\frac{L}{1-L}$.}{Las pérdidas grandes son muy difíciles de recuperar.}
+\cartaf{Rachas}{Con muchas operaciones habrá series largas de pérdidas.}{El riesgo debe permitir sobrevivir a ellas.}
+\carta{Límites}{Tope diario del $2,5\,\%$. Parar tras dos stops seguidos.}{Evita decidir mal después de perder.}
+\end{tira}
+\begin{tres}
+\elementos{Tamaño de la posición}
+Primero se decide el stop con criterios de mercado. Después, el riesgo en euros $f K$. El tamaño sale de dividir uno entre otro, con $v$ el valor de cada punto.
+
+\begin{ejemplo}Con 10\,000~€ y $f=2,5\,\%$ se arriesgan 250~€. Una acción se compra a 50~€ con stop en 48~€, así que $n=250/2=125$ acciones, 6\,250~€ invertidos. En el futuro ES, un stop de 10 puntos cuesta $10\cdot50=500$ \$ por contrato, el doble de lo permitido. Con esa cuenta no se puede operar ese producto, y existen contratos micro de la décima parte.\end{ejemplo}
+
+\ap{Reglas de conservación}
+\begin{itemize}
+\item Colocar siempre el stop, en el momento de entrar.
+\item No alejar nunca un stop para evitar que salte.
+\item Contar juntas las posiciones que dependen de lo mismo. Tres bancos son una sola apuesta.
+\item Separar la cuenta de corto plazo de la de largo.
+\item Aumentar el tamaño solo cuando ha crecido el capital, no para recuperar.
+\end{itemize}
+
+\propiedades{Asimetría de las pérdidas}
+Si se pierde una fracción $L$, queda $1-L$. Para volver al punto de partida hace falta una ganancia $g$ con $(1-L)(1+g)=1$, y al despejar
+\[g=\frac{L}{1-L}.\]
+\begin{center}\small\setlength{\tabcolsep}{3.6pt}\begin{tabular}{@{}lccccccc@{}}\toprule Pérdida \% & 5 & 10 & 15 & 20 & 35 & 50 & 75\\ Recuperar \% & 5,3 & 11,1 & 17,6 & 25 & 53,8 & 100 & 300\\\bottomrule\end{tabular}\end{center}
+Hasta un $10\,\%$ la diferencia es pequeña. A partir del $30\,\%$ se dispara.
+
+\figura[0.76]{s_recup}{Ganancia necesaria para recuperar una pérdida. La línea de puntos sería la recuperación simétrica.}
+
+\ap{Rachas}
+Aunque se acierte la mitad de las veces, la probabilidad de encontrar 8 pérdidas seguidas en 200 operaciones es del $33\,\%$. Con un $40\,\%$ de aciertos sube al $75\,\%$. No son señales de que el sistema haya dejado de funcionar, forman parte de él. Tras $k$ pérdidas con riesgo $f$ queda $K(1-f)^k$.
+
+\figura[0.76]{s_racha}{Capital tras una racha según el riesgo por operación. Diez pérdidas seguidas restan un $22\,\%$ con $f=2,5\,\%$ y un $65\,\%$ con $f=10\,\%$.}
+
+\ap{Efecto emocional del tamaño}
+Una pérdida del $1\,\%$ se acepta y se pasa a la siguiente. Una del $20\,\%$ cambia la forma de decidir. Reducir el riesgo es también la manera más efectiva de mantener la disciplina.
+
+\begin{idea}La gestión monetaria no convierte una mala estrategia en buena. Con esperanza negativa solo decide a qué velocidad se pierde. Su función es que una estrategia buena no se arruine antes de demostrarlo.\end{idea}
+
+\ap{Práctica en simulado}
+Se recomienda pasar de 6 a 12 meses en simulado y reunir unas 600 operaciones. El número tiene sentido estadístico. Con $n=600$, el error típico de la frecuencia de aciertos es $\sqrt{0,25/600}=2\,\%$, suficiente para detectar ventajas de 4 o 5 puntos. En simulado, sin embargo, no hay deslizamientos ni miedo, y los resultados reales suelen ser peores.
+
+\conexiones El tamaño se calcula a partir del stop $S$ de la operación \ver{1.2}. Aquí el riesgo $f$ se ha dado como una recomendación, del $1$ al $2,5\,\%$. De dónde sale ese número se explica al estudiar la fracción arriesgada \ver{7.2}.
+\preguntas \preg{¿El riesgo es lo mismo que el dinero invertido?}{No. En el ejemplo se invierten 6\,250~€ y se arriesgan 250~€. El riesgo es lo que se pierde si salta el stop.}
+\end{tres}
+
+\newpage
+\tema{Fracción arriesgada}
+\definicion{La \textbf{fracción arriesgada} $f$ es la parte del capital que se pierde si salta el stop. Según cómo cambie después de cada resultado se obtienen la martingala, la fracción fija o el criterio de Kelly.}
+\begin{tira}{4}
+\cartaf{Martingala}{Doblar tras cada pérdida.}{Gana casi siempre poco y pierde todo alguna vez.}
+\cartaf{Antimartingala}{Aumentar tras ganar y reducir tras perder.}{Es lo que hace arriesgar siempre la misma fracción.}
+\cartaf{Kelly}{$f^*=p-\dfrac{1-p}{R}$}{Fracción que maximiza el crecimiento a largo plazo.}
+\carta{Stop móvil}{Se acerca al precio cuando este avanza.}{Limita la devolución de ganancias.}
+\end{tira}
+\begin{tres}
+\elementos{Martingala}
+Se apuestan 10~€, y tras cada pérdida se dobla. Al primer acierto se recupera todo y se ganan 10~€. La trampa está en la racha. Tras $n$ pérdidas se ha perdido
+\[10\,(1+2+4+\dots+2^{n-1})=10\,(2^n-1).\]
+Ocho pérdidas seguidas suman 2\,550~€, y la novena apuesta exige 2\,560~€ más para ganar 10~€. Con probabilidad $\frac12$ cada serie de ocho pérdidas ocurre una de cada 256 veces. La ganancia media es
+\[\frac{255}{256}\cdot10-\frac{1}{256}\cdot2\,550=0 .\]
+Se ha cambiado una distribución razonable por muchas ganancias pequeñas y una ruina. Promediar a la baja una posición perdedora es la misma idea con otro nombre.
+
+\ap{Fracción fija}
+Si se arriesga siempre una fracción $f$ del capital \textit{actual}, el tamaño crece al ganar y se reduce al perder. En teoría el capital nunca llega a cero. Queda por decidir $f$.
+
+\ap{Fracción de Kelly}
+Cada operación multiplica el capital por $1+Rf$ con probabilidad $p$ o por $1-f$ con probabilidad $1-p$. Tras muchas operaciones, el crecimiento medio por operación es
+\[G(f)=p\ln(1+Rf)+(1-p)\ln(1-f).\]
+Se usa el logaritmo porque los factores se multiplican y así se suman. Se deriva y se iguala a cero,
+\[\frac{pR}{1+Rf}=\frac{1-p}{1-f}\ \Rightarrow\ f^*=p-\frac{1-p}{R}.\]
+El numerador de $f^*=\frac{pR-(1-p)}{R}$ es la esperanza por euro arriesgado. Si la ventaja es nula, $f^*=0$. No hay ningún tamaño que haga rentable un juego sin ventaja.
+
+\figura[0.66]{s_kelly}{Crecimiento con $p=40\,\%$ y $R=3$. El óptimo es arriesgar un $20\,\%$. A partir de un $42\,\%$ se pierde capital aunque cada operación tenga esperanza positiva.}
+
+\begin{cuidado}Kelly supone que $p$ y $R$ se conocen. En la práctica se estiman, y pasarse es mucho peor que quedarse corto. Con el $20\,\%$ de la figura, cinco pérdidas seguidas se llevan dos tercios del capital. Quienes lo usan toman la mitad o la cuarta parte.\end{cuidado}
+
+\propiedades{Ratio entre ganancia y riesgo}
+Arriesgar 1 para ganar 1 exige acertar más de la mitad y da resultados regulares. Arriesgar 1 para ganar 3, 4 o 5 permite fallar a menudo, con rachas largas de pérdidas. Un sistema con $80\,\%$ de aciertos y $R=1$ tiene esperanza $0,8-0,2=0,6$ por euro arriesgado. Uno con $40\,\%$ y $R=7$ tiene $2,8-0,6=2,2$. El segundo gana más y es mucho más difícil de soportar. Ambas cifras son ejemplos muy optimistas. Una ventaja real se mide en centésimas.
+
+\ap{Stop móvil}
+\figura[0.66]{s_trailing}{El stop sube al último mínimo confirmado y nunca baja. La salida llega cuando el precio pierde el último.}
+
+El stop de beneficios convierte una ganancia posible en una segura. Se puede colocar bajo el último mínimo, a una distancia fija en volatilidad o en la media móvil. Demasiado cerca corta las tendencias y demasiado lejos devuelve mucho.
+
+\ap{Apalancamiento implícito}
+El tamaño calculado con $f$ puede requerir más dinero del que se tiene, sobre todo con stops muy cercanos. Un stop al $0,5\,\%$ y $f=2,5\,\%$ implica una posición de 5 veces el capital. Si el precio salta el stop con un hueco del $4\,\%$, la pérdida es del $20\,\%$ y no del $2,5\,\%$. El riesgo real depende del tamaño total, no solo de la distancia al stop.
+
+\begin{idea}Orden correcto de las decisiones. Primero comprobar que hay ventaja. Después estimar $f^*$ y usar una parte. Por último calcular el tamaño con el stop y verificar que el apalancamiento es razonable.\end{idea}
+
+\conexiones Kelly maximiza el crecimiento, y su numerador es la esperanza de la operación \ver{1.2}. Con ella queda completa la parte calculable de una estrategia. Que se cumpla depende de quien la aplica, y para eso se escribe un plan \ver{7.3}.
+\preguntas \preg{¿Qué fracción se usa si no se conoce $p$?}{Una pequeña, del $1\,\%$ o menos, hasta reunir suficientes operaciones para estimarla.}
+\end{tres}
+
+\newpage
+\tema{Plan de operaciones}
+\definicion{Un \textbf{plan de operaciones} es el documento que fija, antes de operar, qué se hará en cada situación. Su función es que las decisiones importantes no se tomen con dinero en juego.}
+\begin{tira}{4}
+\cartaf{Sistema}{Reglas de entrada y salida.}{Dice qué hacer.}
+\cartaf{Gestión monetaria}{Tamaño y límites.}{Dice cuánto.}
+\cartaf{Psicotrading}{Capacidad de cumplir las reglas.}{Dice si se hará de verdad.}
+\carta{Registro}{Anotar cada operación y su motivo.}{Es la única forma de saber cuál de los tres falla.}
+\end{tira}
+\begin{tres}
+\elementos{Contenido del plan}
+Con dinero en juego se decide peor. La solución no es eliminar las emociones, cosa que no es posible, sino tomar las decisiones importantes antes de que aparezcan. Un plan fija el activo, el horario, el marco temporal, las condiciones de entrada, el stop, el objetivo, el tamaño y las situaciones en las que no se opera.
+
+\ap{Registro de operaciones}
+Para cada operación conviene guardar fecha, activo, estrategia, entrada, stop, objetivo, tamaño, salida, coste, resultado en unidades de $S$ y si se cumplió el plan. Expresar el resultado en unidades de riesgo permite sumar operaciones distintas. Con esa tabla se calculan $\hat p$, el $R$ medio y la esperanza,
+\[\hat E=\frac1n\sum_{i=1}^{n}\frac{\text{resultado}_i}{S_i}.\]
+
+\begin{ejemplo}En 100 operaciones se suman $+9$ unidades de riesgo, así que $\hat E=0,09$. La desviación típica de cada resultado es $1,4$ y el error de la media $1,4/\sqrt{100}=0,14$. El resultado no se distingue de cero todavía. Sumar 9 parece mucho y no lo es.\end{ejemplo}
+
+\ap{Límites de pérdida}
+\begin{itemize}
+\item Dos stops seguidos, se deja de operar ese día.
+\item Tres días seguidos de pérdidas, se descansa y se revisa el registro.
+\item Una pérdida acumulada fijada de antemano, por ejemplo del $15\,\%$, detiene el sistema hasta analizar qué ocurre.
+\item Solo dinero que no hace falta para vivir.
+\end{itemize}
+
+\propiedades{Sesgos de decisión}
+\begin{center}\small\setlength{\tabcolsep}{3pt}\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{23mm}LL@{}}\toprule Sesgo & Efecto & Regla que lo limita\\\midrule
+Aversión a la pérdida & mantener lo que pierde y cerrar pronto lo que gana & stop fijado al entrar\\
+Exceso de confianza & subir el tamaño tras una racha buena & $f$ constante\\
+Rebaño & comprar en la euforia & entrar solo con señal propia\\
+Confirmación & buscar solo datos a favor & escribir qué anularía la idea\\
+Retrospectiva & creer que se veía venir & registro previo a la operación\\
+Venganza & operar para recuperar & parar tras dos stops\\
+Coste hundido & no aceptar un error & revisar como si no se tuviese posición\\\bottomrule\end{tabularx}\end{center}
+
+\ap{Efecto de disposición}
+Este sesgo destruye justo la propiedad que necesitan las estrategias de tendencia. Si se cortan las ganancias en 1 y se dejan correr las pérdidas hasta 3, $R=1/3$ y hay que acertar más del $75\,\%$. Un sistema con ventaja pasa a perder sin que haya cambiado ninguna señal.
+
+\ap{Proceso y resultado}
+Una operación bien hecha puede perder y una mala puede ganar. Con un $40\,\%$ de aciertos, seis de cada diez operaciones correctas pierden. Juzgar cada una por su resultado lleva a abandonar lo que funciona y a repetir lo que tuvo suerte. Se valora si se siguieron las reglas, y el resultado se juzga por series de cien.
+
+\ap{Automatización}
+Un programa cumple las reglas sin cansancio y permite comprobarlas con años de datos en segundos. También obliga a definirlas sin ambigüedad. Si una condición no se puede escribir como código, probablemente se esté aplicando de forma distinta cada vez.
+
+\begin{cuidado}«Tanto si crees que puedes como si crees que no, tienes razón» no se aplica a los mercados. La confianza ayuda a ejecutar un plan, pero no cambia la esperanza matemática. Si la pérdida se atribuye siempre a la psicología, nunca se examina si el sistema tenía ventaja.\end{cuidado}
+
+\begin{idea}La disciplina es necesaria y no es suficiente. Seguir con rigor una regla sin ventaja lleva a perder con rigor lo que cuestan las comisiones.\end{idea}
+
+\conexiones El plan reúne la señal, la esperanza \ver{1.2} y la fracción arriesgada \ver{7.2}. Lo que ocurre cuando se cumple la señal y se elige mal el tamaño se ve en la prueba siguiente \ver{7.4}.
+\preguntas \preg{¿Cada cuánto se revisa el plan?}{En fechas fijas o al completar un número de operaciones, por ejemplo cien. Nunca con una operación abierta ni después de una pérdida.}
+\end{tres}
+
+\clearpage\tema{Prueba 7. Fracción fija y martingala}
+\definicion{Esta \textbf{prueba} mantiene las mismas operaciones y cambia solo la cantidad arriesgada. Así se aísla el efecto del tamaño, igual que en la prueba 6 se aisló el del volumen.}
+\real[.8]{s7_capital}{Izquierda, capital tras 200 operaciones según la fracción arriesgada. Derecha, 60 de las 4\,000 historias de martingala con las mismas operaciones.}
+\begin{tres}
+\elementos{Operaciones sorteadas}
+Se usan las compras con $R=2$ de la prueba 1 \ver{1.4}. Son 505 operaciones reales con una ganancia media de $0,11\pm0,07$ veces lo arriesgado. Esa pequeña ventaja viene de la subida del mercado. Se sortean 200 de ellas, con repetición, para formar 4\,000 historias.
+
+\propiedades{Fracción fija}
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrr@{}}\toprule Riesgo & Mediana & Peor 5 \% & Caída típica\\\midrule 1 \% & 1,22 & 0,87 & 15 \%\\ 2,5 \% & 1,52 & 0,66 & 34 \%\\ 5 \% & 1,78 & 0,34 & 60 \%\\ 10 \% & 1,16 & 0,05 & 88 \%\\ 20 \% & 0,03 & 0,00 & 99,8 \%\\\bottomrule\end{tabular}\end{center}
+Las operaciones son las mismas en todas las filas. Solo cambia el tamaño, y con él se pasa de ganar a arruinarse. El óptimo de Kelly está en el $5,3\,\%$, y ya supone ver caer el capital a menos de la mitad. El límite del $2,5\,\%$ recomendado queda en la mitad de Kelly, que es la recomendación habitual.
+
+\ap{Martingala}
+Se empieza arriesgando el $1\,\%$ y se dobla tras cada pérdida. En el $86\,\%$ de las historias llega un momento en que no queda dinero para la siguiente apuesta. Hasta entonces casi todas van muy por encima de la apuesta constante, y por eso el método convence a quien lo ha probado poco tiempo.
+
+\begin{cuidado}El sorteo supone que las operaciones son independientes. En la realidad las pérdidas se agrupan en las crisis y las rachas son peores.\end{cuidado}
+
+\conexiones Reproduce con operaciones reales la curva de Kelly \ver{7.2}. En todo lo anterior la ganancia dependía de acertar. A largo plazo existe otra fuente, la prima de riesgo, y el método de los cuatro cuadrantes \ver{8.1} ordena cómo combinarlas.
+\preguntas \preg{¿Por qué se usa la mediana y no la media?}{Porque unas pocas historias muy buenas elevan la media. La mediana es el resultado que la mitad de las historias supera.}
+\end{tres}
+
+%=================================================================
+\parte{8}{Inversión a largo plazo}{petroleo}
+\tema{Método de los cuatro cuadrantes}
+\definicion{El \textbf{método de los cuatro cuadrantes} reparte la actividad financiera de una persona según el plazo, desde operaciones de minutos hasta inversiones de décadas. Cada cuadrante tiene su riesgo, su dedicación y su origen de la ganancia.}
+\begin{tira}{4}
+\cartaf{1. Alta especulación}{Minutos a días. Futuros, divisas, CFD.}{Ingreso activo. Mucho tiempo, muchos costes y el mayor riesgo.}
+\cartaf{2. Especulación}{Semanas a meses. Acciones y CFD.}{Semiactivo. Cartera de tendencias de 3 a 9 meses.}
+\cartaf{3. Medio plazo}{De 1 a 4 años. Acciones, fondos y ETF.}{Pasivo. Tendencias largas y crecimiento del patrimonio.}
+\carta{4. Largo plazo}{Más de 5 años. Fondos indexados y renta fija.}{Pasivo. Comprar y mantener para la jubilación.}
+\end{tira}
+\begin{tres}
+\elementos{Cuadrantes por plazo}
+Quien depende de una sola fuente de ingresos queda expuesto a cualquier crisis. El método 4x4 reparte la actividad en cuatro cuadrantes según el plazo. Los dos primeros exigen trabajo continuo y generan ingresos activos. Los dos últimos necesitan poca dedicación y generan ingresos pasivos. La idea es que el excedente de los primeros alimente a los segundos.
+
+\begin{center}\begin{tikzpicture}[font=\inter\fontsize{8}{9.6}\selectfont,n/.style={draw=pc,fill=pc!#1,align=center,text width=34mm,minimum height=15mm,inner sep=1.5mm}]
+\node[n=6](a){\textbf{1}\\menos de 1 año\\seguridad financiera};\node[n=12,right=6mm of a](b){\textbf{2}\\semanas a meses\\tranquilidad};
+\node[n=30,below=6mm of a](c){\textbf{4}\\más de 5 años\\libertad financiera};\node[n=20,right=6mm of c](d){\textbf{3}\\1 a 4 años\\patrimonio};
+\draw[-{Stealth},pc,line width=1pt](a)--(b);\draw[-{Stealth},pc,line width=1pt](b)--(d);\draw[-{Stealth},pc,line width=1pt](d)--(c);\end{tikzpicture}\end{center}
+
+\ap{Estaciones del ciclo}
+\textbf{Crecimiento}. Tipos bajos, aumentan inversión, empleo y beneficios. Suben las acciones.
+
+\textbf{Inflación}. La demanda supera a la capacidad y suben precios, materias primas y vivienda. El banco central sube tipos.
+
+\textbf{Recesión}. Caen consumo e inversión, aumenta el paro y pesan las deudas. Las acciones ya han caído antes.
+
+\textbf{Deflación}. Los precios bajan, los márgenes se reducen y se aplazan compras. Los tipos bajan y suben los bonos seguros.
+
+El orden es orientativo. No todas las recesiones terminan en deflación, y una inflación puede venir de la oferta sin crecimiento previo.
+
+\propiedades{Seguridad y libertad financiera}
+Hay seguridad cuando los ingresos superan a los gastos, y libertad cuando los superan los ingresos que no dependen del trabajo. Se puede calcular. Si los gastos anuales son $G$ y una cartera permite retirar una fracción $w$ al año sin agotarse, el capital necesario es el de una renta perpetua,
+\[K=\frac{G}{w}.\]
+Con $G=18\,000$~€ y $w=4\,\%$ se necesitan 450\,000~€. Con $w=3\,\%$, 600\,000~€.
+
+\begin{cuidado}Multiplicar los gastos mensuales por 12 da el gasto de un año, no el capital que lo sostiene. Con 1\,500~€ al mes, los 18\,000~€ cubren un solo año. Para mantenerlos de forma indefinida hace falta de 25 a 33 veces esa cantidad.\end{cuidado}
+
+\ap{Ganancia esperable}
+\begin{center}\small\setlength{\tabcolsep}{3pt}\begin{tabularx}{\linewidth}{@{}cLLL@{}}\toprule & Ganancia posible & Origen & Frente a $p_0$\\\midrule
+1 & muy incierta & ventaja propia & parte de cero menos costes altos\\ 2 & incierta & ventaja propia & parte de cero menos costes medios\\ 3 & moderada & ventaja y prima de riesgo & a favor si es larga\\ 4 & la del mercado & prima de riesgo & a favor por construcción\\\bottomrule\end{tabularx}\end{center}
+
+El esquema supone que los cuadrantes 1 y 2 generan dinero. Es la parte menos segura, porque la mayoría de quienes operan a corto plazo pierde. Un orden más prudente empieza por el 4, con el ahorro del trabajo, y dedica a los demás una parte pequeña que se pueda perder.
+
+\ap{Impuestos y costes}
+Cada venta con ganancia tributa. Retrasar la venta permite que la parte del impuesto siga invertida. Con un $7\,\%$ anual durante 20 años y un $20\,\%$ de impuesto, pagar solo al final deja $0,8(1,07^{20}-1)+1=3,30$ por euro. Pagar cada año deja $1,056^{20}=2,97$.
+
+\begin{idea}Cuanto más largo es el plazo, más trabaja la prima de riesgo y menos hace falta acertar. Por eso la gestión pasiva es una estrategia y no la ausencia de una.\end{idea}
+
+\conexiones Los cuadrantes 1 y 2 usan las estrategias de las partes 2 a 6. Los cuadrantes 3 y 4 necesitan otras, con menos operaciones y más tiempo, que son las tendencias largas y las aportaciones periódicas \ver{8.2}.
+\preguntas \preg{¿Hay que usar los cuatro cuadrantes?}{No. El cuarto se sostiene por sí solo. Los demás son opcionales, y el primero es el que con más frecuencia da pérdidas.}
+\end{tres}
+
+\newpage
+\tema{Tendencias largas y aportaciones periódicas}
+\definicion{Son las dos formas de invertir a varios años. La \textbf{caza de tendencias} busca el inicio de un movimiento largo, y la \textbf{aportación periódica} invierte una cantidad fija cada mes sin elegir el momento.}
+\begin{tira}{5}
+\cartaf{1. Marco mensual}{Estructura de impulsos terminada en la zona $23,6$ a $0\,\%$.}{Se busca el final de una tendencia larga.}
+\cartaf{2. Patrón}{W o M que tarda varios meses.}{Un giro de años no se forma en días.}
+\cartaf{3. Entrada}{Se baja a gráfico semanal.}{Precio más favorable que en el mensual.}
+\cartaf{4. Seguimiento}{EMA de 9 y 14 periodos.}{Se mantiene mientras la de 9 esté por encima.}
+\carta{5. Salida}{Objetivos del sistema Fibo impulso.}{La mitad en el primero y el resto en el segundo.}
+\end{tira}
+\begin{tres}
+\elementos{Caza de tendencias}
+La estrategia de medio plazo reúne lo anterior y lo aplica a velas mensuales y semanales. Los costes casi desaparecen, porque se hacen pocas operaciones, y el activo aporta su rentabilidad propia mientras se espera. A cambio hay muy pocos casos. En 30 años de un índice habrá unos cinco o seis giros largos, insuficientes para comprobar nada con ese activo solo. Hay que probar la regla en muchos mercados a la vez.
+
+\ap{Duración de las tendencias}
+Para cada activo se anotan cuántos meses han durado sus subidas y sus bajadas. Eso da el horizonte razonable y avisa cuando un movimiento es inusualmente largo. No indica que deba terminar. Que una subida haya durado más de lo normal no la hace estar «a punto de caer».
+
+\ficha{Caza de tendencias}{Mensual con dos o tres impulsos terminados}{Rotura de la W en semanal, con la EMA 9 sobre la EMA 14}{Bajo el último mínimo de la W}{$1,618\,h$ y zona de $2\,h$ a $2,618\,h$}{Cruce contrario de las medias}{A largo plazo la deriva del índice favorece las compras}
+
+\ap{Aportación periódica}
+Se invierte cada mes en un fondo indexado o en un ETF que replica un índice amplio. Sus comisiones son bajas y no depende de elegir empresas. La versión propuesta añade tres reglas.
+\begin{itemize}
+\item Aportar más tras caídas de un año o año y medio, cuando se forma una W mensual.
+\item Dejar de aportar si aparece un techo en M después de muchos años de subida.
+\item Aumentar la aportación cada año con la inflación.
+\end{itemize}
+
+\ficha{Aportación periódica}{Horizonte de más de 10 años}{Cantidad fija cada mes, sin mirar el precio}{No tiene. El riesgo se controla con la parte en renta fija}{La fecha en que se necesitará el dinero}{Si cambia la necesidad, no si cae el mercado}{No aplica, se cobra la prima de riesgo}
+
+\propiedades{Efecto de la deriva}
+Con una deriva $\mu$ y volatilidad $\sigma$, la probabilidad de llegar a $+B$ antes que a $-S$ deja de ser $S/(S+B)$ y pasa a ser
+\[p=\frac{1-e^{-2\mu S/\sigma^2}}{1-e^{-2\mu(S+B)/\sigma^2}} .\]
+Con $\mu=6\,\%$, $\sigma=16\,\%$, $S=20\,\%$ y $B=40\,\%$ resulta $p=64,7\,\%$ en lugar de $33,3\,\%$. En largo se parte con ventaja sin saber nada. En corto ocurre lo contrario, y con el mismo cálculo se obtiene $p=9,9\,\%$. A largo plazo ponerse corto en un índice exige mucha más razón que comprar.
+
+\ap{Coste de la espera}
+Las dos primeras reglas intentan acertar el momento. Si se dejan 200~€ al mes parados esperando una caída y el índice sube un $7\,\%$ anual, cada año de espera cuesta un $7\,\%$ sobre lo no invertido. La caída debe ser mayor que lo que se ha dejado de ganar. Aportar más tras una bajada es razonable. Dejar de aportar por un patrón mensual es una apuesta con pocos casos detrás.
+
+\begin{cuidado}Un índice amplio no quiebra como una empresa, pero puede tardar mucho en recuperarse. El Nikkei japonés alcanzó su máximo en diciembre de 1989 y no lo superó hasta febrero de 2024, más de 34 años después. Tampoco es cierto que no se paguen impuestos. En España se tributa por la ganancia al vender. Los traspasos entre fondos permiten aplazarlo y los ETF no tienen esa ventaja.\end{cuidado}
+
+\begin{ejemplo}Con 200~€ al mes durante 25 años se aportan 60\,000~€. Al $4\,\%$ anual se obtienen unos 102\,000~€, al $6\,\%$ unos 135\,000~€ y al $8\,\%$ unos 182\,000~€. Dos puntos de rentabilidad, o de comisiones, valen más que casi cualquier acierto en el momento de entrada.\end{ejemplo}
+
+\begin{idea}En el largo plazo se controlan tres cosas, cuánto se aporta, cuánto se paga en comisiones y cuánto riesgo se asume. La rentabilidad del mercado no se controla.\end{idea}
+
+\conexiones La caza aplica el sistema Fibo impulso \ver{3.3} a velas mensuales, y la deriva cambia el azar $p_0$ de la operación \ver{1.2}. Las dos dependen de un solo activo. Repartir entre varios es construir una cartera diversificada \ver{8.3}.
+\preguntas \preg{¿Es mejor invertir todo de una vez?}{En promedio sí, porque el dinero está más tiempo en el mercado. Aportar poco a poco reduce el riesgo de entrar justo antes de una caída.}
+\end{tres}
+
+\newpage
+\tema{Cartera diversificada}
+\definicion{Una \textbf{cartera diversificada} es un conjunto de activos que no se mueven todos a la vez. Su riesgo es menor que la media de los riesgos de sus componentes, y su rentabilidad esperada, en cambio, es la media.}
+\begin{tira}{5}
+\cartaf{60/40}{$60\,\%$ acciones y $40\,\%$ bonos.}{Crecimiento con menos oscilación.}
+\cartaf{50/50}{Mitad y mitad en dinero.}{El riesgo no está repartido. Casi todo es de las acciones.}
+\cartaf{Todas las estaciones}{30 acciones, 40 bonos largos, 15 medios, 7,5 oro, 7,5 materias primas.}{Un activo para cada fase del ciclo.}
+\cartaf{Sectores y países}{Empresas distintas de un mismo tipo de activo.}{Reduce el riesgo de cada empresa, no el del mercado.}
+\carta{Gestión activa o pasiva}{Elegir valores o replicar un índice.}{La activa cobra más y debe compensarlo.}
+\end{tira}
+\begin{tres}
+\elementos{Pesos, volatilidades y correlaciones}
+Se reparten pesos $w_i$ entre activos con volatilidad $\sigma_i$ y correlación $\rho_{ij}$. La varianza de la cartera es
+\[\sigma_c^2=\sum_i\sum_j w_iw_j\,\sigma_i\sigma_j\rho_{ij} .\]
+Con $N$ activos iguales, de volatilidad $\sigma$ y correlación $\rho$ entre todos, hay $N$ términos con $i=j$ y $N(N-1)$ con $i\ne j$. Sustituyendo $w_i=1/N$,
+\[\sigma_c^2=\sigma^2\Big[\rho+\frac{1-\rho}{N}\Big].\]
+La rentabilidad esperada es la media y no se reduce. El riesgo sí, hasta un suelo $\sigma\sqrt\rho$ que ninguna cantidad de activos elimina.
+
+\figura{s_divers}{Volatilidad de una cartera de activos con volatilidad del $20\,\%$. Con correlación alta, añadir activos apenas ayuda.}
+
+Se entiende así la regla de no comprar cinco empresas del mismo sector. Con $\rho=0,9$ son casi una sola. Con $\rho=0,3$, diez activos bajan la volatilidad del $20$ al $12\,\%$.
+
+\ap{Contribución al riesgo}
+En una cartera $50/50$ con acciones tres veces más volátiles que los bonos y sin correlación, la varianza es $\frac14(3\sigma_b)^2+\frac14\sigma_b^2$. La parte de las acciones es
+\[\frac{9}{9+1}=90\,\% .\]
+Si la volatilidad fuese algo más de cuatro veces mayor se llegaría al $95\,\%$. Aunque el dinero está a medias, el resultado depende casi solo de la bolsa.
+
+\ap{Paridad de riesgo}
+Para que dos activos sin correlación aporten lo mismo, sus pesos deben ser inversos a la volatilidad, $w_1\sigma_1=w_2\sigma_2$. Con la proporción anterior salen un $25\,\%$ en acciones y un $75\,\%$ en bonos. La cartera de todas las estaciones, popularizada por Ray Dalio, sigue esa lógica y pone mucho peso en bonos largos para equilibrar las acciones.
+
+\begin{center}\small\setlength{\tabcolsep}{3.5pt}\begin{tabular}{@{}lrrr@{}}\toprule Activo & Peso & Volatilidad & Riesgo\\\midrule
+Acciones & 30~\% & 16~\% & 55~\%\\ Bonos largos & 40~\% & 10~\% & 38~\%\\ Bonos medios & 15~\% & 5~\% & 1~\%\\ Oro & 7,5~\% & 15~\% & 3~\%\\ Materias primas & 7,5~\% & 15~\% & 3~\%\\\midrule Cartera & 100~\% & 6,5~\% & 100~\%\\\bottomrule\end{tabular}\end{center}
+{\small Volatilidades orientativas y correlaciones nulas.\par}
+
+\begin{cuidado}Las correlaciones cambian, y suben en las crisis, que es cuando más falta hace la diversificación. En 2022 la inflación y la subida de tipos hicieron caer a la vez acciones y bonos, y las carteras con muchos bonos largos sufrieron.\end{cuidado}
+
+\propiedades{Gestión activa y pasiva}
+Antes de comisiones, la suma de todos los inversores activos obtiene la rentabilidad del mercado, porque entre todos \textit{son} el mercado. Después de comisiones, la media de ellos obtiene menos que un fondo indexado barato. Algunos ganarán, y la dificultad está en saber cuáles antes de que lo hagan.
+
+\ap{Construcción de una cartera}
+\begin{enumerate}
+\item Decidir la parte arriesgada según el plazo y la pérdida que se puede soportar.
+\item Repartirla en índices amplios de varias regiones.
+\item Cubrir la otra parte con renta fija del plazo adecuado.
+\item Reequilibrar una vez al año hasta volver a los pesos.
+\item Mantener separada la cuenta de especulación.
+\end{enumerate}
+Reequilibrar vende lo que ha subido y compra lo que ha bajado, con una regla fija que no depende del ánimo.
+
+\begin{idea}Diversificar es lo único que mejora la relación entre rentabilidad y riesgo sin necesidad de acertar nada.\end{idea}
+
+\conexiones Los activos se eligen para que respondan de forma distinta a cada estación del ciclo \ver{8.1}. Las aportaciones periódicas \ver{8.2} y tres de estas carteras se comprueban con más de un siglo de datos \ver{8.4}.
+\preguntas \preg{¿Cuántos activos hacen falta?}{Pocos si su correlación es baja. Con $\rho=0,3$, pasar de 10 a 40 activos apenas reduce la volatilidad del $12$ al $11\,\%$.}
+\end{tres}
+
+\clearpage\tema{Prueba 8. Aportaciones periódicas y carteras}
+\definicion{Esta \textbf{prueba} estudia dos decisiones que no requieren prever el precio, cuándo aportar y cómo repartir. Se usan datos mensuales de Estados Unidos con dividendos y descontada la inflación.}
+\real[.86]{s8_long_run}{Izquierda, resultado de aportar una unidad al mes durante 25 años, según el mes de inicio. Derecha, caídas de tres carteras desde 1972. Todo descontada la inflación.}
+\begin{tres}
+\elementos{Reglas probadas}
+\prueba{8A. Aportar cada mes}{Datos & S\&P 500 con dividendos, de 1871 a 2026\\ Mediana & 2,55 veces lo aportado, en poder de compra\\ Peor caso & 0,92, empezando en diciembre de 1895\\ Esperar & Guardar el dinero hasta una caída del 20 \% da 2,48\\}
+
+\prueba{8B. Carteras, 1972 a 2026}{Acciones & 6,9 \% real al año, peor caída 52 \%\\ 60/40 & 5,4 \%, peor caída 36 \%\\ 30/55/15 & 4,7 \%, peor caída 23 \%\\}
+
+\propiedades{Aportación mensual frente a la espera}
+Aportar siempre gana a esperar en el $83\,\%$ de los periodos. La primera caída suele ofrecer un precio mejor que el del comienzo. Después la bolsa se recupera, hay que volver a esperar, en algún caso diez años, y lo aportado mientras tanto no cobra la prima de riesgo. En menos del $1\,\%$ de los inicios se acabó con menos poder de compra del aportado.
+
+\ap{Rentabilidad y caída de cada cartera}
+La última lleva 30 acciones, 55 bonos y 15 oro, una versión reducida de la cartera de todas las estaciones. Cada paso renuncia a rentabilidad y recorta mucho más la caída. Los bonos se han valorado mes a mes con la fórmula del precio de un bono (\textit{De la economía al mercado financiero}, apartado 2.3, página 11).
+
+\ap{Año 2022}
+Las tres perdieron casi lo mismo en términos reales, un $20$, un $20$ y un $18\,\%$. Fue una perturbación de oferta, con inflación y subida de tipos, en la que bonos y acciones caen juntos (mismo documento, apartado 3.4, página 17).
+
+\begin{cuidado}Es la bolsa de Estados Unidos, una de las que mejor ha ido. No se han descontado comisiones ni impuestos. Los precios son medias mensuales y suavizan las caídas.\end{cuidado}
+
+\conexiones Confirma el coste de la espera \ver{8.2} y el efecto de la diversificación \ver{8.3}. Con ella se han visto todas las estrategias. La tabla siguiente \ver{9.1} las reúne con la misma ficha.
+\preguntas \preg{¿Valen estos resultados para otros países?}{No por completo. Japón, por ejemplo, tardó más de 34 años en recuperar su máximo de 1989.}
+\end{tres}
+
+%=================================================================
+\parte{9}{Resumen general}{granate}
+\tema{Tabla de estrategias}
+\definicion{La \textbf{tabla de estrategias} reúne todas las reglas del documento con su entrada, su stop, su objetivo, los aciertos que daría el azar y la hipótesis que necesita cada una.}
+{\fontsize{9}{10.8}\selectfont\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\raggedright\arraybackslash}p{39mm}>{\raggedright\arraybackslash}p{47mm}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{40mm}>{\raggedright\arraybackslash}p{28mm}L@{}}\toprule
+\inter Estrategia & \inter\bfseries Entrada & \inter\bfseries Stop & \inter\bfseries Objetivo & \inter\bfseries Azar & \inter\bfseries Necesita que exista\\\midrule
+Seguimiento de tendencia & supera el último máximo & último mínimo, móvil & sin límite & $E=0$ & persistencia\\
+Entrada en expansión & sale del rango de acumulación & medio rango & altura $H$ & 33~\% & persistencia tras la calma\\
+Rebote en soporte & vela de rechazo & bajo la mecha & resistencia siguiente & $S/(S+B)$ & órdenes acumuladas\\
+Rotura con retroceso & vuelta al nivel roto & otro lado, $H/3$ & altura $H$ & 25~\% & cambio de papel del nivel\\
+Falsa rotura & recupera el nivel & mínimo perforado & lado contrario & 25~\% & búsqueda de contrapartida\\
+Tercer toque y canal & borde de la línea o canal & fuera, $H/4$ & borde contrario & 20~\% & reversión dentro del canal\\
+Rotura del canal & cierre fuera & dentro, $H/2$ & anchura $H$ & 33~\% & persistencia\\\midrule
+Segundo impulso & supera $F_1$ & $O_2$ & $O_2+h$ & $d$ & impulsos de tamaño parecido\\
+Retroceso de Fibonacci & rechazo en 38,2 o 61,8~\% & origen o nivel siguiente & $O_2+h$ & 38 o 28~\% & freno en esos niveles\\
+Fibo impulso & retroceso del primer impulso & $B/5$ & $1,618\,h$, $2\,h$, $2,618\,h$ & 16,7~\% & giro verdadero al inicio\\\midrule
+W, M y HCH & rotura de la clavicular & extremo del patrón & altura $H$ & 50~\% & agotamiento de una parte\\
+Triángulos, rectángulos & rotura & dentro, $H/3$ & altura $H$ & 25~\% & continuación tras la pausa\\
+Banderas y banderines & rotura & dentro, $H/4$ & mástil $H$ & 20~\% & segundo impulso igual\\\midrule
+Cruce de 70 y 200 & cruce & cruce contrario & sin límite & $E=0$ & tendencias de meses\\
+MACD & cambio de signo del histograma & último mínimo & cambio contrario & $E=0$ & persistencia corta\\
+Divergencia de RSI & patrón M con divergencia & último máximo & $H$ o 38,2~\% & 50~\% & pérdida de fuerza previa al giro\\
+Seguimiento Heiken Ashi & vela 1 tras rotura & vela anterior & sin límite & $E=0$ & persistencia corta\\
+ABC & rotura de $B$ & bajo $C$ & 150, 161,8 y 261,8~\% & 67, 62 y 38~\% & segundo impulso\\
+3+1 & vela 1 tras vela 3 & bajo la vela 1 o la 3 & sin límite & $E=0$ & reversión tras un exceso\\\midrule
+Venta tras la trampa & retroceso al soporte roto & sobre el nivel & altura del rango & 25~\% & distribución real\\
+Rotación en área de valor & regreso al área & extremo reciente & POC y borde contrario & 20~\% & equilibrio estable\\
+Rotación del IB & regreso al rango inicial & fuera, $1/4$ & extremo contrario & 20~\% & día sin dirección\\
+Rotura del IB & retroceso al extremo & medio IB & una vez el IB & 33~\% & día con dirección\\\midrule
+Caza de tendencias & W mensual, entrada semanal & último mínimo & Fibo impulso & más que $p_0$ en largo & prima de riesgo y persistencia\\
+Aportación periódica & cada mes & no tiene & fecha de uso & no aplica & prima de riesgo\\
+Cartera diversificada & pesos fijos & no tiene & reequilibrio anual & no aplica & prima de riesgo y correlación baja\\\bottomrule
+\end{tabularx}\par}
+\vspace{4pt}
+{\fontsize{9.4}{11.4}\selectfont $S$ es la pérdida hasta el stop, $B$ la ganancia hasta el objetivo, $H$ la altura de la figura, $h$ la del primer impulso, $d$ la fracción retrocedida y $E$ la esperanza sin costes. La columna «Azar» supone precios sin memoria ni deriva.\par}
+\vspace{4pt}{\fontsize{10}{12.2}\selectfont
+\conexiones Cada grupo de filas corresponde a una de las partes 2 a 8. La última columna muestra que muchas estrategias comparten hipótesis, y a partir de ella se ordenan en \ver{9.2}.
+\preguntas \preg{¿Por qué algunas filas dicen $E=0$?}{Porque no tienen un objetivo fijo y no se puede calcular $p_0$. Sin memoria, su ganancia media es nula.}}
+
+\newpage
+\tema{Hipótesis de una estrategia}
+\definicion{La \textbf{hipótesis} de una estrategia es la propiedad del precio que debe existir para que gane dinero. Identificarla permite saber cuándo funcionará, cuándo fallará y cómo comprobarla.}
+\begin{tira}{4}
+\cartaf{Persistencia}{Tendencias, roturas, impulsos, cruces, banderas.}{Compran lo que sube. Pierden en mercados laterales.}
+\cartaf{Reversión}{Rebotes, canales, área de valor, 3+1, falsas roturas.}{Compran lo que ha bajado. Pierden cuando nace una tendencia.}
+\cartaf{Información}{Volumen, absorción, perfil.}{Actúan como filtro de las dos anteriores.}
+\carta{Prima de riesgo}{Aportaciones y carteras.}{Cobran por esperar. Pierden en las crisis largas.}
+\end{tira}
+\begin{tres}
+\elementos{Persistencia y reversión}
+Casi todo lo visto se reduce a dos hipótesis opuestas sobre lo que ocurre cuando el precio llega a un nivel. O lo atraviesa y sigue, o se detiene y vuelve. Segundo impulso, W3, ABC, rotura con retroceso y banderas son la misma idea, con entradas, stops y objetivos algo distintos. Esto simplifica el estudio, porque no hay que comprobar veinte cosas, sino dos, con varias versiones.
+
+También avisa de un error frecuente. Si se conocen estrategias de los dos tipos, siempre habrá una que explique lo que ha pasado. Lo que falta es la regla que diga \textit{antes} cuál se aplica.
+
+\propiedades{Evidencia disponible}
+Hay resultados que se repiten en muchos mercados y épocas.
+\begin{itemize}
+\item La volatilidad es persistente. A días agitados suelen seguirles días agitados, y a los tranquilos, tranquilos. Permite prever cuánto se moverá el precio, no hacia dónde.
+\item Existe una prima de riesgo de las acciones a largo plazo, variable y con periodos muy malos.
+\item Hay cierta persistencia en plazos de entre 3 y 12 meses, con caídas bruscas ocasionales.
+\item Las rentabilidades diarias casi no tienen memoria en el signo.
+\end{itemize}
+Los niveles de Fibonacci, el número exacto de impulsos o la fiabilidad de cada figura son hipótesis pendientes de comprobar con datos propios.
+
+\ap{Protocolo de comprobación}
+\begin{enumerate}
+\item \textbf{Escribir la regla}. Cómo se detecta un giro, qué es una rotura, dónde van stop y objetivo.
+\item \textbf{Calcular $p_0$ y el coste} antes de ver resultados.
+\item \textbf{Separar los datos}. Una parte para diseñar y otra, posterior en el tiempo, que solo se usa una vez.
+\item \textbf{Evitar mirar el futuro}. Un máximo relevante se conoce $k$ velas después.
+\item \textbf{Comparar con el azar}. La misma regla sobre series simuladas o con las rentabilidades reales barajadas.
+\item \textbf{Contar los intentos}. Con $m$ reglas probadas, el umbral debe ser más exigente, por ejemplo $5\,\%/m$.
+\item \textbf{Mirar el peor tramo}, no solo la media. La mayor caída desde máximos dice si se habría soportado.
+\end{enumerate}
+
+\ap{Experimento del segundo impulso}
+La afirmación más clara de todo el documento es la del segundo impulso. Si se cumple un $85\,\%$ de las veces, se verá enseguida.
+
+Se detectan giros con un umbral fijo en volatilidad. En cada caso se mide $h$, la fracción retrocedida $d$ y se espera a que el precio supere $F_1$. Se anota si alcanza $O_2+h$ antes que $O_2$. Se agrupan los casos por $d$ y se representa la frecuencia de aciertos frente a la recta $p_0=d$.
+
+Si los puntos caen sobre la recta, el patrón no aporta información. Si quedan claramente por encima, hay algo que explicar. Con 400 casos por grupo el error típico es de unos $2,5$ puntos, más que suficiente para distinguir un $85$ de un $50\,\%$.
+
+\ap{Experimento del cruce de medias}
+El cruce de 70 y 200 no tiene parámetros ambiguos. Se aplica a varios índices reales y a sus versiones barajadas, y se compara con comprar y mantener, con costes. Conviene mirar dos cosas por separado, la rentabilidad y la mayor caída. Es frecuente que estas reglas ganen menos que mantener en mercados alcistas y que reduzcan las caídas más profundas.
+
+\begin{cuidado}Un resultado negativo también es un resultado. Demostrar que una regla popular no supera al azar en unos datos concretos es información útil y se puede publicar igual que una positiva.\end{cuidado}
+
+\ap{Lista previa a una operación}
+\begin{itemize}
+\item La tendencia del marco mayor está identificada.
+\item La estrategia y su hipótesis tienen nombre.
+\item Entrada, stop y objetivo están escritos.
+\item $R$ y $p_0$ están calculados, con costes.
+\item No hay niveles importantes antes del objetivo.
+\item El riesgo es como mucho del $1$ al $2,5\,\%$.
+\item Se sabe qué anularía la idea.
+\item La operación queda anotada, gane o pierda.
+\end{itemize}
+
+\begin{idea}Conocer muchas estrategias no es tener una ventaja. La ventaja es una frecuencia de aciertos mayor que $p_0$, medida en datos que no se usaron para buscarla y después de pagar los costes.\end{idea}
+
+\conexiones Las hipótesis son las cuatro fuentes de ventaja de la esperanza de una operación \ver{1.2}. El protocolo es el que se ha seguido en las ocho pruebas, y su resultado conjunto cierra el documento \ver{9.3}.
+\preguntas \preg{¿Puede funcionar una regla sin que se sepa por qué?}{Puede, pero no hay forma de saber cuándo dejará de hacerlo.}
+\end{tres}
+
+\clearpage\tema{Resultados de las pruebas}
+\definicion{Los \textbf{resultados} de las pruebas se reúnen aquí para leerlos en conjunto. Una prueba aislada puede salir bien por suerte, y por eso hay que tener en cuenta cuántas se han hecho.}
+\begin{center}\fontsize{9.6}{11.8}\selectfont\begin{tabular}{@{}llrrrrl@{}}\toprule
+& Estrategia & Casos & Aciertos & Azar & $p$ & Lectura\\\midrule
+2A & Tendencia de Dow & 241 & 61,4 \% & 60,1 \% & 0,34 & no se distingue del azar\\
+2B & Falsa rotura & 287 & 19,2 \% & 18,5 \% & 0,61 & no se distingue del azar\\
+3A & Segundo impulso & 303 & 61,4 \% & 61,2 \% & 0,27 & descarta el 85 \% afirmado\\
+3B & Fibo impulso & 252 & 21,8 \% & 17,2 \% & 0,11 & indicio, por comprobar en otros mercados\\
+4A & W & 30 & 53,3 \% & 49,9 \% & 0,49 & pocos casos\\
+4B & M & 70 & 47,1 \% & 50,6 \% & 0,58 & pocos casos\\
+6A & Rotura con volumen & 157 & 30,6 \% & 25,9 \% & 0,10 & indicio, sin volumen desaparece\\
+6B & Área de valor & 566 & 43,6 \% & 44,0 \% & 0,55 & no se distingue del azar\\\midrule
+& & \multicolumn{2}{r}{Sharpe} & Mantener & & \\
+5A & Cruce de 70 y 200 & \multicolumn{2}{r}{0,56} & 0,30 & 0,007 & supera al azar, también de 1871 a 1998\\
+5B & Heiken Ashi & \multicolumn{2}{r}{$-0,33$} & 0,30 & 1,00 & peor que el azar\\\bottomrule\end{tabular}\end{center}
+\begin{tres}
+\elementos{Datos}
+S\&P 500 y Nasdaq diarios de 1999 a 2018, incluidos en el paquete \texttt{arch} de Python. Serie mensual de Robert Shiller desde 1871 y precio del oro, de los repositorios públicos de DataHub.
+
+\ap{Número de reglas probadas}
+Con diez reglas y un umbral del $5\,\%$ se espera que media regla lo pase por suerte. Un criterio más exigente divide el umbral entre diez y pide $p<0,005$. El cruce se queda en $0,007$ con los datos diarios, y lo que lo respalda es el segundo examen, con $p=0,001$ en otro siglo de datos.
+
+\propiedades{Conclusiones}
+\begin{enumerate}
+\item La referencia $S/(S+B)$ describe bien los datos reales. Sin señal, los aciertos siguen esa curva.
+\item De las diez reglas, ocho no se distinguen del azar, una es claramente peor y una lo supera.
+\item La que lo supera es la más lenta y sencilla. Usa la persistencia en plazos de meses y mejora el riesgo más que la ganancia.
+\item El tamaño de la posición decide el resultado más que la señal. Con las mismas operaciones se pasa de ganar un $78\,\%$ a perder un $97\,\%$.
+\item A largo plazo la prima de riesgo hace el trabajo sin acertar nada, a cambio de soportar caídas de la mitad del capital.
+\end{enumerate}
+\begin{idea}Cualquier regla se puede convertir en una pregunta con respuesta numérica. La mayoría de los ejemplos convincentes los produce también el azar.\end{idea}
+
+\ap{Potencia del método}
+Se fabricaron mercados con memoria conocida, en los que cada día repite una fracción $\phi$ del anterior. Con $\phi=0,2$, que es mucha memoria, la prueba del segundo impulso la detecta solo en el $23\,\%$ de los mercados, y con $\phi=0,3$ en el $37\,\%$. Un resultado negativo aquí descarta ventajas grandes, como el $85\,\%$, y no descarta una ventaja de pocos puntos.
+
+\ap{Limitaciones}
+\begin{itemize}
+\item Son dos índices muy parecidos entre sí y un solo país.
+\item Los datos son diarios. Las reglas pensadas para minutos, como los tipos de día, no se han probado.
+\item En los primeros años, la apertura del S\&P 500 coincide con el cierre anterior.
+\item Un índice no se compra directamente. El coste supuesto, un $0,05\,\%$ por operación, es optimista para un particular.
+\item El programa no recoge el contexto que un operador diría que tuvo en cuenta.
+\end{itemize}
+
+\conexiones Las diez reglas y su referencia se definieron con el contraste de \ver{1.3}. El paso siguiente es repetir las reglas 3B y 6A, que han dado indicios, con otros mercados.
+\preguntas \preg{¿Qué regla conviene estudiar primero?}{El cruce de medias, porque es la única que ha superado dos exámenes. También es la más fácil de programar.}
+\end{tres}
+\end{document}
